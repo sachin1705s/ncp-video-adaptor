@@ -1,0 +1,21 @@
+{
+  "name": "ncp-video-adaptor",
+  "version": "1.0.0",
+  "description": "story-video: a Narrative Context Protocol extension for stories told in video, with a checker, a command line and a player.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22.18" },
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./schema/story-video-1.0.0.schema.json"
+  },
+  "bin": { "ncp-video": "./cli.ts" },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "check": "node cli.ts check examples/napoleon/story.ncp.json"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
+  }
+}

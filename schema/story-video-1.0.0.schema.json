@@ -1,0 +1,427 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:story-video:1.0.0",
+  "title": "story-video: 1.0.0",
+  "description": "A story told in video, for the payloads of a Narrative Context Protocol document: scenes (nodes), what follows what (edges: a cut, or a choice the viewer makes), and the files or URLs of the videos (assets). Says nothing about how the videos were made unless a producer chooses to. A private extension namespace; not part of NCP Core.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entry",
+    "nodes",
+    "edges",
+    "assets"
+  ],
+  "properties": {
+    "entry": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Id of the node the story starts on."
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/asset"
+      }
+    },
+    "cast": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "look": {
+            "type": "string",
+            "description": "How they look."
+          },
+          "voice": {
+            "type": "string",
+            "description": "How they sound."
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Asset id of a picture of them."
+          }
+        }
+      }
+    },
+    "style": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "look": {
+          "type": "string",
+          "description": "The look every scene shares: medium, light, period."
+        },
+        "narrator": {
+          "type": "string",
+          "description": "How the narrator sounds."
+        }
+      }
+    },
+    "playback": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "choice_lead_seconds": {
+          "type": "number",
+          "minimum": 0,
+          "description": "How long before a scene ends its choices appear."
+        },
+        "player": {
+          "type": "string",
+          "description": "Path or URL of a page that plays this document."
+        }
+      }
+    },
+    "paths": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/path"
+      }
+    }
+  },
+  "$defs": {
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "uri"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "video",
+            "image",
+            "audio",
+            "text"
+          ]
+        },
+        "uri": {
+          "type": "string",
+          "description": "A path relative to the document, or an absolute URL."
+        },
+        "mime": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "moment": {
+          "type": "string",
+          "description": "Id of the Core Storytelling Moment this scene tells."
+        },
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string",
+          "description": "The scene in a sentence or two; shown as a card when there is no video."
+        },
+        "ending": {
+          "type": "boolean"
+        },
+        "origin": {
+          "enum": [
+            "source",
+            "divergent"
+          ],
+          "description": "For an adaptation: in the source, or leaving it."
+        },
+        "video": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Asset id, or null while there is no video."
+        },
+        "poster": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "audio": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "subtitles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "overlay": {
+          "type": "string",
+          "description": "Words set over the picture as the scene opens, lines separated by \" · \"."
+        },
+        "script": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "place": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "camera": {
+              "type": "string"
+            },
+            "narration": {
+              "type": "string",
+              "description": "Words spoken over the picture by someone not in it."
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "who",
+                  "says"
+                ],
+                "properties": {
+                  "who": {
+                    "type": "string"
+                  },
+                  "says": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "sound": {
+              "type": "string"
+            },
+            "music": {
+              "type": "string"
+            },
+            "cast": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "production": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "How the video came to be: a camera, an editor, a generator.",
+          "properties": {
+            "tool": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "prompt": {
+              "type": "string"
+            },
+            "seed": {
+              "type": "integer"
+            },
+            "take": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "references": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        },
+        "review": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verdict"
+          ],
+          "properties": {
+            "verdict": {
+              "enum": [
+                "ok",
+                "mend",
+                "redo"
+              ]
+            },
+            "fits": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "heard": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string"
+            },
+            "problems": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "kind"
+      ],
+      "properties": {
+        "from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "cut",
+            "choice"
+          ],
+          "description": "cut: the next scene follows at once. choice: one of the options offered at the end of `from`."
+        },
+        "label": {
+          "type": "string",
+          "description": "What the viewer is offered; required on a choice."
+        },
+        "follows": {
+          "enum": [
+            "source",
+            "divergent"
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "choice"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "label"
+        ]
+      }
+    },
+    "path": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "nodes"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "string"
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "chose": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "render": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Asset id of the path joined into one file."
+        },
+        "of": {
+          "type": "string",
+          "description": "Id of the document the path was taken through."
+        }
+      }
+    }
+  }
+}

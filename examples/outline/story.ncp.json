@@ -1,0 +1,311 @@
+{
+ "ncp_version": "3.0.0-rc.1",
+ "document": {
+  "id": "ncp_document_napoleon-the-first-decision",
+  "created_at": "2026-12-06T07:53:14.034Z",
+  "updated_at": "2026-12-06T07:53:14.034Z",
+  "authorship": [
+   {
+    "id": "ncp-video",
+    "name": "ncp-video pack",
+    "role": "adapter"
+   }
+  ],
+  "provenance": [
+   {
+    "at": "2026-12-06T07:53:14.034Z",
+    "action": "video-story-assembled",
+    "actor_id": "ncp-video"
+   }
+  ]
+ },
+ "story": {
+  "id": "story_napoleon-the-first-decision",
+  "title": "Napoleon: the first decision",
+  "logline": "The opening of the Napoleon film and its first fork, with the videos streamed from where they are hosted."
+ },
+ "profiles": [],
+ "extensions": [
+  {
+   "namespace": "story-video:",
+   "version": "1.0.0",
+   "schema": "urn:story-video:1.0.0"
+  }
+ ],
+ "storytelling_moments": [
+  {
+   "id": "moment_n-a0-map",
+   "summary": "In the summer of 1793 France was at war with all Europe and with itself, and Toulon had opened its harbour to the British fleet.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "n-a0-map",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_n-a0-guns",
+   "summary": "A twenty-four-year-old artillery captain named Bonaparte took over the siege guns and pointed at one fort on a headland: take it, and the fleet would have to leave.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "n-a0-guns",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_n-a0-assault",
+   "summary": "On the night of 17 December 1793 he led the assault on the fort in the rain and took a British bayonet in the thigh. By morning the fleet was leaving.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "n-a0-assault",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_n-a0-barras",
+   "summary": "Two years later he was a general without a post. On 5 October 1795 royalist Paris marched on the government, and Paul Barras offered him the command of its defence.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "n-a0-barras",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_n-t0-bridge",
+   "summary": "He refused. The government saved itself that night without him and did not forget it. Struck from the list of generals, he took the posting he had already asked for: Constantinople.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "n-t0-bridge",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_n-e0-sultan",
+   "summary": "He taught the Sultan's gunners for twenty years. France found other generals, and nobody was crowned emperor in Notre-Dame.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "n-e0-sultan",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_n-a1-grapeshot",
+   "summary": "He fired. Some three hundred people died on the steps of the church of Saint-Roch and the government survived. Within months it gave him an army.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "n-a1-grapeshot",
+     "entity_type": "node"
+    }
+   ]
+  }
+ ],
+ "contributions": [],
+ "attestations": [],
+ "payloads": {
+  "story-video:": {
+   "entry": "n-a0-map",
+   "nodes": [
+    {
+     "id": "n-a0-map",
+     "title": "France, 1793",
+     "summary": "In the summer of 1793 France was at war with all Europe and with itself, and Toulon had opened its harbour to the British fleet.",
+     "video": "video_n-a0-map",
+     "poster": "poster_n-a0-map",
+     "overlay": "France · Summer 1793",
+     "moment": "moment_n-a0-map"
+    },
+    {
+     "id": "n-a0-guns",
+     "title": "Toulon Is There",
+     "summary": "A twenty-four-year-old artillery captain named Bonaparte took over the siege guns and pointed at one fort on a headland: take it, and the fleet would have to leave.",
+     "video": "video_n-a0-guns",
+     "poster": "poster_n-a0-guns",
+     "overlay": "Toulon · Autumn 1793",
+     "moment": "moment_n-a0-guns"
+    },
+    {
+     "id": "n-a0-assault",
+     "title": "The Night of 17 December",
+     "summary": "On the night of 17 December 1793 he led the assault on the fort in the rain and took a British bayonet in the thigh. By morning the fleet was leaving.",
+     "video": "video_n-a0-assault",
+     "poster": "poster_n-a0-assault",
+     "overlay": "Toulon · 17 December 1793",
+     "moment": "moment_n-a0-assault"
+    },
+    {
+     "id": "n-a0-barras",
+     "title": "Barras Offers the Guns",
+     "summary": "Two years later he was a general without a post. On 5 October 1795 royalist Paris marched on the government, and Paul Barras offered him the command of its defence.",
+     "video": "video_n-a0-barras",
+     "poster": "poster_n-a0-barras",
+     "overlay": "Paris, the Tuileries · 5 October 1795",
+     "moment": "moment_n-a0-barras"
+    },
+    {
+     "id": "n-t0-bridge",
+     "title": "Clean Hands",
+     "summary": "He refused. The government saved itself that night without him and did not forget it. Struck from the list of generals, he took the posting he had already asked for: Constantinople.",
+     "video": "video_n-t0-bridge",
+     "poster": "poster_n-t0-bridge",
+     "overlay": "Paris · October 1795",
+     "moment": "moment_n-t0-bridge"
+    },
+    {
+     "id": "n-e0-sultan",
+     "title": "Artillery for the Sultan",
+     "summary": "He taught the Sultan's gunners for twenty years. France found other generals, and nobody was crowned emperor in Notre-Dame.",
+     "ending": true,
+     "video": "video_n-e0-sultan",
+     "poster": "poster_n-e0-sultan",
+     "overlay": "Constantinople",
+     "moment": "moment_n-e0-sultan"
+    },
+    {
+     "id": "n-a1-grapeshot",
+     "title": "Saint-Roch",
+     "summary": "He fired. Some three hundred people died on the steps of the church of Saint-Roch and the government survived. Within months it gave him an army.",
+     "ending": true,
+     "video": "video_n-a1-grapeshot",
+     "poster": "poster_n-a1-grapeshot",
+     "overlay": "Paris, the church of Saint-Roch · 5 October 1795",
+     "moment": "moment_n-a1-grapeshot"
+    }
+   ],
+   "edges": [
+    {
+     "from": "n-a0-map",
+     "to": "n-a0-guns",
+     "kind": "cut"
+    },
+    {
+     "from": "n-a0-guns",
+     "to": "n-a0-assault",
+     "kind": "cut"
+    },
+    {
+     "from": "n-a0-assault",
+     "to": "n-a0-barras",
+     "kind": "cut"
+    },
+    {
+     "from": "n-a0-barras",
+     "to": "n-t0-bridge",
+     "kind": "choice",
+     "label": "Refuse Barras and keep clean hands"
+    },
+    {
+     "from": "n-a0-barras",
+     "to": "n-a1-grapeshot",
+     "kind": "choice",
+     "label": "Send for the cannon and fire on the crowd"
+    },
+    {
+     "from": "n-t0-bridge",
+     "to": "n-e0-sultan",
+     "kind": "cut"
+    }
+   ],
+   "assets": [
+    {
+     "id": "video_n-a0-map",
+     "kind": "video",
+     "uri": "https://inkfork-eta.vercel.app/films/napoleon/clips/n-a0-map.mp4",
+     "mime": "video/mp4"
+    },
+    {
+     "id": "poster_n-a0-map",
+     "kind": "image",
+     "uri": "https://inkfork-eta.vercel.app/films/napoleon/posters/n-a0-map.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "video_n-a0-guns",
+     "kind": "video",
+     "uri": "https://inkfork-eta.vercel.app/films/napoleon/clips/n-a0-guns.mp4",
+     "mime": "video/mp4"
+    },
+    {
+     "id": "poster_n-a0-guns",
+     "kind": "image",
+     "uri": "https://inkfork-eta.vercel.app/films/napoleon/posters/n-a0-guns.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "video_n-a0-assault",
+     "kind": "video",
+     "uri": "https://inkfork-eta.vercel.app/films/napoleon/clips/n-a0-assault.mp4",
+     "mime": "video/mp4"
+    },
+    {
+     "id": "poster_n-a0-assault",
+     "kind": "image",
+     "uri": "https://inkfork-eta.vercel.app/films/napoleon/posters/n-a0-assault.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "video_n-a0-barras",
+     "kind": "video",
+     "uri": "https://inkfork-eta.vercel.app/films/napoleon/clips/n-a0-barras.mp4",
+     "mime": "video/mp4"
+    },
+    {
+     "id": "poster_n-a0-barras",
+     "kind": "image",
+     "uri": "https://inkfork-eta.vercel.app/films/napoleon/posters/n-a0-barras.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "video_n-t0-bridge",
+     "kind": "video",
+     "uri": "https://inkfork-eta.vercel.app/films/napoleon/clips/n-t0-bridge.mp4",
+     "mime": "video/mp4"
+    },
+    {
+     "id": "poster_n-t0-bridge",
+     "kind": "image",
+     "uri": "https://inkfork-eta.vercel.app/films/napoleon/posters/n-t0-bridge.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "video_n-e0-sultan",
+     "kind": "video",
+     "uri": "https://inkfork-eta.vercel.app/films/napoleon/clips/n-e0-sultan.mp4",
+     "mime": "video/mp4"
+    },
+    {
+     "id": "poster_n-e0-sultan",
+     "kind": "image",
+     "uri": "https://inkfork-eta.vercel.app/films/napoleon/posters/n-e0-sultan.jpg",
+     "mime": "image/jpeg"
+    },
+    {
+     "id": "video_n-a1-grapeshot",
+     "kind": "video",
+     "uri": "https://inkfork-eta.vercel.app/films/napoleon/clips/n-a1-grapeshot.mp4",
+     "mime": "video/mp4"
+    },
+    {
+     "id": "poster_n-a1-grapeshot",
+     "kind": "image",
+     "uri": "https://inkfork-eta.vercel.app/films/napoleon/posters/n-a1-grapeshot.jpg",
+     "mime": "image/jpeg"
+    }
+   ],
+   "playback": {
+    "player": "index.html"
+   }
+  }
+ }
+}

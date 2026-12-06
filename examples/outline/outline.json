@@ -1,0 +1,76 @@
+{
+ "title": "Napoleon: the first decision",
+ "logline": "The opening of the Napoleon film and its first fork, with the videos streamed from where they are hosted.",
+ "scenes": [
+  {
+   "id": "n-a0-map",
+   "title": "France, 1793",
+   "summary": "In the summer of 1793 France was at war with all Europe and with itself, and Toulon had opened its harbour to the British fleet.",
+   "video": "https://inkfork-eta.vercel.app/films/napoleon/clips/n-a0-map.mp4",
+   "poster": "https://inkfork-eta.vercel.app/films/napoleon/posters/n-a0-map.jpg",
+   "overlay": "France · Summer 1793",
+   "next": "n-a0-guns"
+  },
+  {
+   "id": "n-a0-guns",
+   "title": "Toulon Is There",
+   "summary": "A twenty-four-year-old artillery captain named Bonaparte took over the siege guns and pointed at one fort on a headland: take it, and the fleet would have to leave.",
+   "video": "https://inkfork-eta.vercel.app/films/napoleon/clips/n-a0-guns.mp4",
+   "poster": "https://inkfork-eta.vercel.app/films/napoleon/posters/n-a0-guns.jpg",
+   "overlay": "Toulon · Autumn 1793",
+   "next": "n-a0-assault"
+  },
+  {
+   "id": "n-a0-assault",
+   "title": "The Night of 17 December",
+   "summary": "On the night of 17 December 1793 he led the assault on the fort in the rain and took a British bayonet in the thigh. By morning the fleet was leaving.",
+   "video": "https://inkfork-eta.vercel.app/films/napoleon/clips/n-a0-assault.mp4",
+   "poster": "https://inkfork-eta.vercel.app/films/napoleon/posters/n-a0-assault.jpg",
+   "overlay": "Toulon · 17 December 1793",
+   "next": "n-a0-barras"
+  },
+  {
+   "id": "n-a0-barras",
+   "title": "Barras Offers the Guns",
+   "summary": "Two years later he was a general without a post. On 5 October 1795 royalist Paris marched on the government, and Paul Barras offered him the command of its defence.",
+   "video": "https://inkfork-eta.vercel.app/films/napoleon/clips/n-a0-barras.mp4",
+   "poster": "https://inkfork-eta.vercel.app/films/napoleon/posters/n-a0-barras.jpg",
+   "overlay": "Paris, the Tuileries · 5 October 1795",
+   "choices": [
+    {
+     "label": "Refuse Barras and keep clean hands",
+     "to": "n-t0-bridge"
+    },
+    {
+     "label": "Send for the cannon and fire on the crowd",
+     "to": "n-a1-grapeshot"
+    }
+   ]
+  },
+  {
+   "id": "n-t0-bridge",
+   "title": "Clean Hands",
+   "summary": "He refused. The government saved itself that night without him and did not forget it. Struck from the list of generals, he took the posting he had already asked for: Constantinople.",
+   "video": "https://inkfork-eta.vercel.app/films/napoleon/clips/n-t0-bridge.mp4",
+   "poster": "https://inkfork-eta.vercel.app/films/napoleon/posters/n-t0-bridge.jpg",
+   "overlay": "Paris · October 1795",
+   "next": "n-e0-sultan"
+  },
+  {
+   "id": "n-e0-sultan",
+   "title": "Artillery for the Sultan",
+   "summary": "He taught the Sultan's gunners for twenty years. France found other generals, and nobody was crowned emperor in Notre-Dame.",
+   "video": "https://inkfork-eta.vercel.app/films/napoleon/clips/n-e0-sultan.mp4",
+   "poster": "https://inkfork-eta.vercel.app/films/napoleon/posters/n-e0-sultan.jpg",
+   "overlay": "Constantinople"
+  },
+  {
+   "id": "n-a1-grapeshot",
+   "title": "Saint-Roch",
+   "summary": "He fired. Some three hundred people died on the steps of the church of Saint-Roch and the government survived. Within months it gave him an army.",
+   "video": "https://inkfork-eta.vercel.app/films/napoleon/clips/n-a1-grapeshot.mp4",
+   "poster": "https://inkfork-eta.vercel.app/films/napoleon/posters/n-a1-grapeshot.jpg",
+   "overlay": "Paris, the church of Saint-Roch · 5 October 1795"
+  }
+ ]
+}

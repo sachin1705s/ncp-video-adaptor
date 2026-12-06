@@ -1,0 +1,131 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { NAMESPACE, assemble, check, pathDocument, pathProblems, read, reel, ways, wrap } from "../src/index.ts";
+import type { Document, Outline } from "../src/index.ts";
+
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const cli = (...args: string[]) => spawnSync(process.execPath, [path.join(ROOT, "cli.ts"), ...args], { encoding: "utf8" });
+const json = (file: string) => JSON.parse(fs.readFileSync(file, "utf8"));
+const outline: Outline = {
+  title: "The Ferry",
+  scenes: [
+    { id: "dock", video: "dock.mp4", overlay: "Mandwa jetty · 11.40 pm", next: "seat" },
+    { id: "seat", video: "seat.mp4", choices: [{ label: "Give up the seat", to: "walk" }, { label: "Take the seat", to: "crossing" }] },
+    { id: "walk", video: "https://example.com/ferry/walk.m3u8" },
+    { id: "crossing", summary: "No video yet; a player shows this scene as a card." },
+  ],
+};
+const napoleon: Document = json(path.join(ROOT, "examples/napoleon/story.ncp.json"));
+const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
+
+test("an outline becomes a payload that holds together", () => {
+  const video = assemble(outline);
+  assert.deepEqual(check(video), []);
+  assert.equal(video.entry, "dock");
+  assert.deepEqual(ways(video, "dock").map((e) => e.kind), ["cut"]);
+  assert.deepEqual(ways(video, "seat").map((e) => e.label), ["Give up the seat", "Take the seat"]);
+  assert.deepEqual(video.nodes.filter((n) => n.ending).map((n) => n.id), ["walk", "crossing"]);
+  assert.equal(video.assets.find((a) => a.id === "video_walk")?.mime, "application/vnd.apple.mpegurl");
+});
+
+test("wrap gives every scene a Core Storytelling Moment and declares the extension", () => {
+  const doc = wrap(assemble(outline), { id: "ferry", title: "The Ferry", at: "2026-01-01T00:00:00.000Z" });
+  assert.equal(doc.storytelling_moments.length, 4);
+  assert.deepEqual(doc.extensions, [{ namespace: NAMESPACE, version: "1.0.0", schema: "urn:story-video:1.0.0" }]);
+  assert.equal(read(doc)?.nodes[0].moment, doc.storytelling_moments[0].id);
+  assert.equal(read({ payloads: doc.payloads, extensions: [] }), null, "an undeclared payload is not read");
+});
+
+test("the outline example packs to the document that is checked in", () => {
+  const video = assemble(json(path.join(ROOT, "examples/outline/outline.json")));
+  assert.deepEqual(check(video), []);
+  assert.deepEqual(read(json(path.join(ROOT, "examples/outline/story.ncp.json")))!.edges, video.edges);
+});
+
+test("check names what is broken", () => {
+  const video = assemble(outline);
+  video.edges.push({ from: "seat", to: "nowhere", kind: "choice", label: " " });
+  video.nodes.push({ id: "island", ending: true });
+  video.nodes[0].video = "missing";
+  const bad = check(video).join("\n");
+  assert.match(bad, /goes to "nowhere", which is not a node/);
+  assert.match(bad, /has no label/);
+  assert.match(bad, /"island" cannot be reached/);
+  assert.match(bad, /video "missing" is not an asset/);
+});
+
+test("a story with a loop and no way out is refused", () => {
+  const video = assemble({ scenes: [{ id: "a", next: "b" }, { id: "b", next: "a" }] });
+  assert.match(check(video).join("\n"), /no ending can be reached from node "a"/);
+});
+
+test("the Napoleon film: 54 scenes, 8 endings, nothing wrong", () => {
+  const video = read(napoleon)!;
+  assert.deepEqual(check(video), []);
+  assert.equal(video.nodes.length, 54);
+  assert.equal(video.nodes.filter((n) => n.ending).length, 8);
+  assert.ok(napoleon.payloads["inkfork-branching:"], "another tool's payload travels in the same document");
+});
+
+test("a path is a linear document of its own and remembers what was chosen", () => {
+  const video = read(napoleon)!;
+  const nodes = ["n-a0-map", "n-a0-guns", "n-a0-assault", "n-a0-barras", "n-t0-bridge", "n-e0-sultan"];
+  assert.deepEqual(pathProblems(video, nodes), []);
+  assert.equal(reel(video, nodes).length, 6);
+  const doc = pathDocument(napoleon, nodes, { at: "2026-01-01T00:00:00.000Z", render: { uri: "my-path.mp4" } });
+  const taken = read(doc)!;
+  assert.deepEqual(check(taken), []);
+  assert.ok(taken.edges.every((e) => e.kind === "cut"));
+  assert.equal(taken.paths![0].chose![3], "Refuse Barras and keep clean hands");
+  assert.equal(taken.paths![0].of, napoleon.document.id);
+  assert.equal(doc.storytelling_moments.length, 6);
+  assert.equal(pathDocument(napoleon, nodes).document.id, doc.document.id, "the same path always has the same id");
+  assert.throws(() => pathDocument(napoleon, ["n-a0-map", "n-e0-sultan"]), /nothing leads from/);
+});
+
+test("cli: check accepts the examples and refuses a broken document", () => {
+  assert.equal(cli("check", path.join(ROOT, "examples/napoleon/story.ncp.json")).status, 0);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ncp-video-"));
+  const broken = structuredClone(napoleon);
+  read(broken)!.entry = "nope";
+  fs.writeFileSync(path.join(dir, "broken.json"), JSON.stringify(broken));
+  const run = cli("check", path.join(dir, "broken.json"));
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /entry "nope" is not a node/);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test("cli: a folder of videos packs, plays in name order, and a path joins into one file", { skip: !hasFfmpeg && "ffmpeg is not installed" }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ncp-video-"));
+  // Three clips that do not match each other: different sizes, one without sound.
+  const clip = (name: string, size: string, sound: boolean) =>
+    spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", `testsrc=size=${size}:rate=24:duration=1`, ...(sound ? ["-f", "lavfi", "-i", "sine=frequency=440:duration=1"] : []), "-pix_fmt", "yuv420p", "-shortest", path.join(dir, name)]);
+  clip("01 arrival.mp4", "320x180", true);
+  clip("02 the door.mp4", "320x240", false);
+  clip("10 morning.mp4", "320x180", true);
+  fs.writeFileSync(path.join(dir, "02 the door.vtt"), "WEBVTT\n\n00:00.000 --> 00:01.000\nThe door.\n");
+
+  const packed = cli("pack", dir, "--title", "Three clips", "--probe", "--player");
+  assert.equal(packed.status, 0, packed.stderr);
+  const doc: Document = json(path.join(dir, "story.ncp.json"));
+  const video = read(doc)!;
+  assert.deepEqual(video.nodes.map((n) => n.id), ["01-arrival", "02-the-door", "10-morning"]);
+  assert.equal(video.nodes[1].title, "the door");
+  assert.equal(video.nodes[1].subtitles?.length, 1);
+  assert.equal(video.assets[0].width, 320);
+  assert.ok(fs.readFileSync(path.join(dir, "index.html"), "utf8").includes('"story-video:"'));
+
+  const out = path.join(dir, "mine.mp4");
+  const run = cli("path", path.join(dir, "story.ncp.json"), "01-arrival,02-the-door,10-morning", "--mp4", out);
+  assert.equal(run.status, 0, run.stderr);
+  const taken = read(json(path.join(dir, "mine.ncp.json")))!;
+  const render = taken.assets.find((a) => a.id === taken.paths![0].render)!;
+  assert.equal(render.uri, "mine.mp4");
+  assert.ok(render.seconds! > 2.5 && render.seconds! < 3.5, `joined length ${render.seconds}`);
+  fs.rmSync(dir, { recursive: true });
+});
