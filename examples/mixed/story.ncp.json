@@ -1,0 +1,290 @@
+{
+ "ncp_version": "3.0.0-rc.1",
+ "document": {
+  "id": "ncp_document_mixed-reel",
+  "created_at": "2026-12-17T20:02:14.071Z",
+  "updated_at": "2026-12-17T20:02:14.071Z",
+  "authorship": [
+   {
+    "id": "ncp-video",
+    "name": "ncp-video pack",
+    "role": "adapter"
+   }
+  ],
+  "provenance": [
+   {
+    "at": "2026-12-17T20:02:14.071Z",
+    "action": "video-story-assembled",
+    "actor_id": "ncp-video"
+   }
+  ]
+ },
+ "story": {
+  "id": "story_mixed-reel",
+  "title": "Mixed Reel",
+  "logline": "A branching story whose every scene is stored differently: three codecs, an HLS stream, an upright silent clip and a scene with no video at all."
+ },
+ "profiles": [],
+ "extensions": [
+  {
+   "namespace": "story-video:",
+   "version": "1.0.0",
+   "schema": "urn:story-video:1.0.0"
+  }
+ ],
+ "storytelling_moments": [
+  {
+   "id": "moment_open",
+   "summary": "The opening clip: H.264 in an MP4, 1280 by 720, 30 frames a second, stereo sound.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "open",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_wide",
+   "summary": "A larger picture in a different codec at a different frame rate, with one channel of sound at 44.1 kHz.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "wide",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_small",
+   "summary": "A small WebM: VP9 picture, Opus sound, 24 frames a second.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "small",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_stream",
+   "summary": "Not one file but a playlist of two-second segments, the way video is streamed.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "stream",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_card",
+   "summary": "This scene has no video. A player shows these words as a card, and a joined film passes over it.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "card",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_upright",
+   "summary": "Filmed upright as a phone films, 720 by 1280 at 60 frames a second, with no sound track.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "upright",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_last",
+   "summary": "Encoded exactly as the opening clip was, so the two join without re-encoding.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "last",
+     "entity_type": "node"
+    }
+   ]
+  }
+ ],
+ "contributions": [],
+ "attestations": [],
+ "payloads": {
+  "story-video:": {
+   "entry": "open",
+   "nodes": [
+    {
+     "id": "open",
+     "title": "H.264, 720p, 30 fps, stereo",
+     "summary": "The opening clip: H.264 in an MP4, 1280 by 720, 30 frames a second, stereo sound.",
+     "video": "video_open",
+     "moment": "moment_open"
+    },
+    {
+     "id": "wide",
+     "title": "HEVC, 1080p, 25 fps, mono",
+     "summary": "A larger picture in a different codec at a different frame rate, with one channel of sound at 44.1 kHz.",
+     "video": "video_wide",
+     "moment": "moment_wide"
+    },
+    {
+     "id": "small",
+     "title": "VP9, 360p, 24 fps, Opus",
+     "summary": "A small WebM: VP9 picture, Opus sound, 24 frames a second.",
+     "video": "video_small",
+     "moment": "moment_small"
+    },
+    {
+     "id": "stream",
+     "title": "HLS, 480p, in segments",
+     "summary": "Not one file but a playlist of two-second segments, the way video is streamed.",
+     "video": "video_stream",
+     "moment": "moment_stream"
+    },
+    {
+     "id": "card",
+     "title": "No video",
+     "summary": "This scene has no video. A player shows these words as a card, and a joined film passes over it.",
+     "moment": "moment_card"
+    },
+    {
+     "id": "upright",
+     "title": "Upright, 60 fps, silent",
+     "summary": "Filmed upright as a phone films, 720 by 1280 at 60 frames a second, with no sound track.",
+     "ending": true,
+     "video": "video_upright",
+     "moment": "moment_upright"
+    },
+    {
+     "id": "last",
+     "title": "H.264 again",
+     "summary": "Encoded exactly as the opening clip was, so the two join without re-encoding.",
+     "ending": true,
+     "video": "video_last",
+     "moment": "moment_last"
+    }
+   ],
+   "edges": [
+    {
+     "from": "open",
+     "to": "wide",
+     "kind": "cut"
+    },
+    {
+     "from": "wide",
+     "to": "small",
+     "kind": "choice",
+     "label": "The small WebM"
+    },
+    {
+     "from": "wide",
+     "to": "stream",
+     "kind": "choice",
+     "label": "The stream"
+    },
+    {
+     "from": "small",
+     "to": "upright",
+     "kind": "choice",
+     "label": "The upright clip"
+    },
+    {
+     "from": "small",
+     "to": "card",
+     "kind": "choice",
+     "label": "The scene with no video"
+    },
+    {
+     "from": "stream",
+     "to": "upright",
+     "kind": "choice",
+     "label": "The upright clip"
+    },
+    {
+     "from": "stream",
+     "to": "wide",
+     "kind": "choice",
+     "label": "Back to the wide clip"
+    },
+    {
+     "from": "card",
+     "to": "wide",
+     "kind": "choice",
+     "label": "Back to the wide clip"
+    },
+    {
+     "from": "card",
+     "to": "last",
+     "kind": "choice",
+     "label": "On to the last clip"
+    }
+   ],
+   "assets": [
+    {
+     "id": "video_open",
+     "kind": "video",
+     "uri": "clips/open.mp4",
+     "mime": "video/mp4",
+     "bytes": 1647525,
+     "seconds": 4,
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "id": "video_wide",
+     "kind": "video",
+     "uri": "clips/wide.mp4",
+     "mime": "video/mp4",
+     "bytes": 62133,
+     "seconds": 4,
+     "width": 1920,
+     "height": 1080
+    },
+    {
+     "id": "video_small",
+     "kind": "video",
+     "uri": "clips/small.webm",
+     "mime": "video/webm",
+     "bytes": 303188,
+     "seconds": 4.008,
+     "width": 640,
+     "height": 360
+    },
+    {
+     "id": "video_stream",
+     "kind": "video",
+     "uri": "clips/stream/index.m3u8",
+     "mime": "application/vnd.apple.mpegurl",
+     "bytes": 194,
+     "seconds": 6,
+     "width": 854,
+     "height": 480
+    },
+    {
+     "id": "video_upright",
+     "kind": "video",
+     "uri": "clips/upright.mov",
+     "mime": "video/quicktime",
+     "bytes": 38045,
+     "seconds": 3,
+     "width": 720,
+     "height": 1280
+    },
+    {
+     "id": "video_last",
+     "kind": "video",
+     "uri": "clips/last.mp4",
+     "mime": "video/mp4",
+     "bytes": 1521014,
+     "seconds": 4,
+     "width": 1280,
+     "height": 720
+    }
+   ]
+  }
+ }
+}

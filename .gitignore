@@ -5,3 +5,5 @@ node_modules/
 *.mov
 !examples/**/*.mp4
 out/
+# The mixed-media clips are built by examples/mixed/make-clips.sh
+examples/mixed/clips/

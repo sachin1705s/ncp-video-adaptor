@@ -1,0 +1,65 @@
+{
+ "id": "mixed-reel",
+ "title": "Mixed Reel",
+ "logline": "A branching story whose every scene is stored differently: three codecs, an HLS stream, an upright silent clip and a scene with no video at all.",
+ "scenes": [
+  {
+   "id": "open",
+   "title": "H.264, 720p, 30 fps, stereo",
+   "summary": "The opening clip: H.264 in an MP4, 1280 by 720, 30 frames a second, stereo sound.",
+   "video": "clips/open.mp4",
+   "next": "wide"
+  },
+  {
+   "id": "wide",
+   "title": "HEVC, 1080p, 25 fps, mono",
+   "summary": "A larger picture in a different codec at a different frame rate, with one channel of sound at 44.1 kHz.",
+   "video": "clips/wide.mp4",
+   "choices": [
+    { "label": "The small WebM", "to": "small" },
+    { "label": "The stream", "to": "stream" }
+   ]
+  },
+  {
+   "id": "small",
+   "title": "VP9, 360p, 24 fps, Opus",
+   "summary": "A small WebM: VP9 picture, Opus sound, 24 frames a second.",
+   "video": "clips/small.webm",
+   "choices": [
+    { "label": "The upright clip", "to": "upright" },
+    { "label": "The scene with no video", "to": "card" }
+   ]
+  },
+  {
+   "id": "stream",
+   "title": "HLS, 480p, in segments",
+   "summary": "Not one file but a playlist of two-second segments, the way video is streamed.",
+   "video": "clips/stream/index.m3u8",
+   "choices": [
+    { "label": "The upright clip", "to": "upright" },
+    { "label": "Back to the wide clip", "to": "wide" }
+   ]
+  },
+  {
+   "id": "card",
+   "title": "No video",
+   "summary": "This scene has no video. A player shows these words as a card, and a joined film passes over it.",
+   "choices": [
+    { "label": "Back to the wide clip", "to": "wide" },
+    { "label": "On to the last clip", "to": "last" }
+   ]
+  },
+  {
+   "id": "upright",
+   "title": "Upright, 60 fps, silent",
+   "summary": "Filmed upright as a phone films, 720 by 1280 at 60 frames a second, with no sound track.",
+   "video": "clips/upright.mov"
+  },
+  {
+   "id": "last",
+   "title": "H.264 again",
+   "summary": "Encoded exactly as the opening clip was, so the two join without re-encoding.",
+   "video": "clips/last.mp4"
+  }
+ ]
+}
