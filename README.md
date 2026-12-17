@@ -98,7 +98,7 @@ Each passage is a scene and each link a choice; a passage tagged `cut` with one 
 
 ## Measured
 
-`npm run eval` writes [eval/results.md](eval/results.md): the four example stories and their routes, which of the four checks catches each of 28 kinds of damage (`tools/faults.ts`), whether a second reader written in Python (`tools/reader.py`) counts the same routes, what a trip through Twee keeps and loses, whether another namespace's data is left alone, and how long joining a path takes. The mixed-media clips are built by `sh examples/mixed/make-clips.sh` and are not in the repository.
+`npm run eval` writes [eval/results.md](eval/results.md): the four example stories and their routes, which of the four checks catches each of 28 kinds of damage (`tools/faults.ts`), whether a second reader written in Python (`tools/reader.py`) counts the same routes, what a trip through Twee keeps and loses, whether another namespace's data is left alone, and how long joining a path takes. With `--ncp` and `--extwee` it also gives the documents to NCP's own validator and to the Extwee Twine compiler. `node cli.ts check <doc> --files` checks in addition that each file kept beside a document is there and has the size and SHA-256 that `pack --hash` recorded. The mixed-media clips are built by `sh examples/mixed/make-clips.sh` and are not in the repository.
 
 ## What a document looks like
 

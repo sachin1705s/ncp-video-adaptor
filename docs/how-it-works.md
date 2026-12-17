@@ -122,6 +122,8 @@ A JSON Schema can say that an edge has a `from` and a `to`. It cannot say that t
 
 Loops are allowed. A loop with no exit is not.
 
+None of the four layers opens a file. `check --files` adds that: each asset kept beside the document must be there, of the recorded size and, where one was recorded, with the recorded SHA-256.
+
 `tools/faults.ts` tests the layers against each other by breaking valid documents in 28 named ways; [eval/results.md](../eval/results.md) has the table. The Core schema sees none of the damage inside the payload, which is why the other three exist.
 
 ### One viewing

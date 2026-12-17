@@ -11,6 +11,7 @@
  * `ncp-video check` reports them in that order. The fault tests in `tools/`
  * use the separate lists to see which layer catches which kind of damage.
  */
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +19,33 @@ import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { NAMESPACE, check, linkProblems } from "./index.ts";
 import type { VideoStory } from "./index.ts";
+
+const isUrl = (uri: string) => /^[a-z][a-z0-9+.-]*:\/\//i.test(uri);
+
+/**
+ * What is wrong with the files a document points at; empty when nothing is.
+ * This is the one check that leaves the document: every asset kept beside it
+ * (not at a URL) must be there, of the size the document records and, where a
+ * SHA-256 is recorded, with that hash. `folder` is where the document lives.
+ * Not part of `layers`, since a document often travels without its files;
+ * `ncp-video check --files` asks for it.
+ */
+export function fileProblems(doc: unknown, folder: string): string[] {
+  const video = (doc as { payloads?: Record<string, unknown> })?.payloads?.[NAMESPACE] as VideoStory | undefined;
+  const bad: string[] = [];
+  for (const a of Array.isArray(video?.assets) ? video.assets : []) {
+    if (typeof a?.uri !== "string" || isUrl(a.uri)) continue;
+    const file = path.resolve(folder, a.uri);
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      bad.push(`asset "${a.id}": there is no file ${a.uri}`);
+      continue;
+    }
+    const size = fs.statSync(file).size;
+    if (a.bytes != null && a.bytes !== size) bad.push(`asset "${a.id}": ${a.uri} is ${size} bytes, and the document says ${a.bytes}`);
+    else if (a.sha256 && createHash("sha256").update(fs.readFileSync(file)).digest("hex") !== a.sha256) bad.push(`asset "${a.id}": ${a.uri} is not the file the document's SHA-256 was taken from`);
+  }
+  return bad;
+}
 
 export interface Layers {
   core: string[];

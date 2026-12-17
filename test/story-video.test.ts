@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { NAMESPACE, assemble, check, pathDocument, pathProblems, read, reel, routes, stats, ways, wrap } from "../src/index.ts";
 import type { Document, Outline } from "../src/index.ts";
 import { documentFromTwee, fromTwee, textOf, toTwee } from "../src/twee.ts";
-import { layers, problems } from "../src/validate.ts";
+import { fileProblems, layers, problems } from "../src/validate.ts";
 import { FAULTS, inject } from "../tools/faults.ts";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -226,4 +226,27 @@ test("another namespace's data is left exactly as it was", () => {
   assert.deepEqual(taken.extensions.map((e) => e.namespace), [NAMESPACE]);
   assert.equal(read(taken)!.paths![0].of, doc.document.id, "and names the document that holds the rest");
   assert.deepEqual(layers(taken), { core: [], link: [], shape: [], graph: [] });
+});
+
+test("check --files: a file that is gone, the wrong size or changed is noticed", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ncp-video-"));
+  fs.writeFileSync(path.join(dir, "a.mp4"), "first clip");
+  fs.writeFileSync(path.join(dir, "b.mp4"), "second clip");
+  assert.equal(cli("pack", dir, "--hash").status, 0);
+  const file = path.join(dir, "story.ncp.json");
+  const doc: Document = json(file);
+  assert.match(read(doc)!.assets[0].sha256!, /^[0-9a-f]{64}$/);
+  assert.deepEqual(fileProblems(doc, dir), []);
+  assert.equal(cli("check", file, "--files").status, 0);
+  fs.writeFileSync(path.join(dir, "a.mp4"), "first clap");
+  assert.match(fileProblems(doc, dir).join("\n"), /a\.mp4 is not the file the document's SHA-256 was taken from/);
+  fs.writeFileSync(path.join(dir, "a.mp4"), "longer than it was");
+  assert.match(fileProblems(doc, dir).join("\n"), /a\.mp4 is 18 bytes, and the document says 10/);
+  fs.rmSync(path.join(dir, "b.mp4"));
+  assert.match(fileProblems(doc, dir).join("\n"), /there is no file b\.mp4/);
+  assert.equal(cli("check", file).status, 0, "without --files the document alone is checked");
+  assert.equal(cli("check", file, "--files").status, 1);
+  read(doc)!.assets[0].uri = "https://example.com/a.mp4";
+  assert.equal(fileProblems(doc, dir).filter((m) => m.includes("a.mp4")).length, 0, "a URL is not looked for on disk");
+  fs.rmSync(dir, { recursive: true });
 });

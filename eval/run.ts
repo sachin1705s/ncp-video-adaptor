@@ -5,6 +5,10 @@
  *
  *   node eval/run.ts            (or: npm run eval)
  *   node eval/run.ts --times 50 --seed 1 --runs 3
+ *   node eval/run.ts --ncp ../narrative-context-protocol --extwee ../extwee
+ *
+ * --ncp and --extwee point at two tools this repository did not write (see
+ * section 9 of the results); without them that section says it was not run.
  *
  * Everything but the join timings is the same on every run with the same
  * seed. The timings need ffmpeg and the clips of examples/mixed, which are
@@ -15,11 +19,12 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { NAMESPACE, pathDocument, read, routes, stats } from "../src/index.ts";
 import type { Document, Node, VideoStory } from "../src/index.ts";
 import { fromTwee, textOf, toTwee } from "../src/twee.ts";
-import { layers } from "../src/validate.ts";
+import { fileProblems, layers } from "../src/validate.ts";
 import { inject, table } from "../tools/faults.ts";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -28,6 +33,11 @@ const number = (name: string, otherwise: number) => (argv.includes(name) ? Numbe
 const TIMES = number("--times", 50);
 const SEED = number("--seed", 1);
 const RUNS = number("--runs", 3);
+const folder = (name: string) => (argv.includes(name) ? path.resolve(argv[argv.indexOf(name) + 1]) : undefined);
+/** A clone of github.com/narrative-first/narrative-context-protocol with `npm install` run in it. */
+const NCP = folder("--ncp");
+/** A folder with `npm install extwee` run in it. */
+const EXTWEE = folder("--extwee");
 
 const STORIES = [
   { key: "napoleon", from: "Inkfork: generated clips, written and reviewed scene by scene" },
@@ -114,7 +124,7 @@ say(
   `- the graph check reports ${count(inPayload, (t) => t.graph)};`,
   `- at least one layer reports ${count(inPayload, (t) => t.caught)}, and ${fully(inPayload, (t) => t.caught)} of them in every trial.`,
   "",
-  `The ${tallies.filter((t) => t.where === "envelope").length} envelope faults are the control: the Core schema reports ${fully(tallies.filter((t) => t.where === "envelope"), (t) => t.core)} of them in every trial and no other layer reports any. The ${tallies.filter((t) => t.where === "beyond").length} "beyond" faults are damage that no check on a document alone can see (a file that is not where the document says; two scenes that name each other's Moment); ${count(tallies.filter((t) => t.where === "beyond"), (t) => t.caught)} of them are caught, and they are listed so the misses are on the record.`,
+  `The ${tallies.filter((t) => t.where === "envelope").length} envelope faults are the control: the Core schema reports ${fully(tallies.filter((t) => t.where === "envelope"), (t) => t.core)} of them in every trial and no other layer reports any. The ${tallies.filter((t) => t.where === "beyond").length} "beyond" faults are damage that no check on a document alone can see (a file that is not where the document says; two scenes that name each other's Moment); ${count(tallies.filter((t) => t.where === "beyond"), (t) => t.caught)} of them are caught, and they are listed so the misses are on the record. The first is within reach of a check that also looks at the files (section 8). The second is not within reach of any check: both Moments exist, and only a reader can say that a summary belongs to another scene.`,
 );
 
 // ---------------------------------------------------------------- 4. a second reader
@@ -243,9 +253,107 @@ else {
   };
   routes(mixed.video).routes.forEach((r, i) => time(`mixed-${i + 1}`, path.join(ROOT, mixed.file), mixed.video, r.nodes));
   time("alike", path.join(alike, "story.ncp.json"), read(alikeDoc)!, read(alikeDoc)!.nodes.map((n) => n.id));
-  fs.rmSync(tmp, { recursive: true });
   say("| Route | Clips, in order | How joined | Clips add up to (s) | Joined file (s) | Within 0.5 s | Time (s) |", "|---|---|---|--:|--:|---|--:|", ...rows);
   say("The clips are short test patterns made by `examples/mixed/make-clips.sh`, so the times show that mismatched clips join at all and what a copy saves; they are not a measure of long or camera-shot footage. A scene with no video is passed over in the joined file.");
+
+  // ---------------------------------------------------------------- 8. files
+
+  say("## 8. Files", "`ncp-video check --files` is the one check that leaves the document: each asset kept beside it must be there, of the recorded size and, where `pack --hash` recorded one, with the recorded SHA-256. The mixed story was packed with hashes into a scratch folder and each of its files damaged in turn. The four document layers see none of this, as section 3 showed.");
+  const scratch = path.join(tmp, "mixed");
+  fs.cpSync(path.join(ROOT, "examples/mixed"), scratch, { recursive: true });
+  if (cli("pack", scratch, "--probe", "--hash").status !== 0) throw new Error("could not pack the mixed story with hashes");
+  const packed: Document = JSON.parse(fs.readFileSync(path.join(scratch, "story.ncp.json"), "utf8"));
+  const local = read(packed)!.assets;
+  const sound = !fileProblems(packed, scratch).length && clean(layers(packed));
+  const damage: [string, string, (file: string) => () => void][] = [
+    ["file-gone", "the file is removed", (file) => { const kept = fs.readFileSync(file); fs.rmSync(file); return () => fs.writeFileSync(file, kept); }],
+    ["file-cut-short", "the file loses its last 100 bytes", (file) => { const kept = fs.readFileSync(file); fs.writeFileSync(file, kept.subarray(0, kept.length - 100)); return () => fs.writeFileSync(file, kept); }],
+    ["file-changed", "one byte in the middle is changed, the size kept", (file) => { const kept = fs.readFileSync(file); const changed = Buffer.from(kept); changed[changed.length >> 1] ^= 0xff; fs.writeFileSync(file, changed); return () => fs.writeFileSync(file, kept); }],
+  ];
+  say(
+    "| Fault | What is done | Files tried | Document layers | File check |",
+    "|---|---|--:|--:|--:|",
+    ...damage.map(([id, what, act]) => {
+      let byLayers = 0;
+      let byFiles = 0;
+      for (const a of local) {
+        const undo = act(path.join(scratch, a.uri));
+        if (!clean(layers(packed))) byLayers++;
+        if (fileProblems(packed, scratch).some((m) => m.includes(`"${a.id}"`))) byFiles++;
+        undo();
+      }
+      return `| \`${id}\` | ${what} | ${local.length} | ${byLayers || "–"} | ${byFiles === local.length ? "all" : byFiles} |`;
+    }),
+  );
+  say(`Before any damage the packed story passes the document layers and the file check: ${sound ? "yes" : "NO"}. For the HLS stream the file checked is the playlist; its segments are not listed in the document and are not checked. Assets at a URL are not fetched.`);
+  fs.rmSync(tmp, { recursive: true });
+}
+
+// ---------------------------------------------------------------- 9. tools we did not write
+
+say("## 9. Tools we did not write", "Sections 3 to 6 use this repository's own code on both sides. Here the documents are given to two tools written by others.");
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ncp-video-eval-"));
+  say("**NCP's reference validator** (`npm run validate:file` in the NCP repository). It validates the Core envelope, and a `dramatica:` payload when one is present; it does not know `story-video:`, so this shows that our documents are well-formed NCP, not that the payload is right.");
+  if (!NCP) say("Not run: give the folder of an NCP clone with `--ncp`.");
+  else {
+    const files: [string, string][] = STORIES.map((s) => [`\`${s.key}\``, path.join(ROOT, s.file)]);
+    let n = 0;
+    for (const s of STORIES) {
+      for (const r of routes(s.video).routes) {
+        const file = path.join(tmp, `path-${++n}.ncp.json`);
+        fs.writeFileSync(file, JSON.stringify(pathDocument(s.doc, r.nodes, { at: "2026-01-01T00:00:00.000Z" })));
+        files.push(["path", file]);
+      }
+    }
+    const profile = JSON.parse(fs.readFileSync(path.join(ROOT, "test/fixtures/dramatica-profile.json"), "utf8"));
+    const both = structuredClone(STORIES[0].doc);
+    both.profiles.push(profile.declaration);
+    both.payloads["dramatica:"] = profile.payload;
+    fs.writeFileSync(path.join(tmp, "with-storyform.ncp.json"), JSON.stringify(both));
+    const passed = (file: string) => {
+      const run = spawnSync(process.execPath, [path.join(NCP, "tests/validate-file.js"), file], { cwd: NCP, encoding: "utf8" });
+      return { ok: run.status === 0, lines: (run.stdout + run.stderr).split("\n").filter((l) => /^(PASS|FAIL)/.test(l)).map((l) => l.replace(file, "").trim()) };
+    };
+    const whole = files.filter(([k]) => k !== "path").map(([k, f]) => [k, passed(f)] as const);
+    const paths = files.filter(([k]) => k === "path").map(([, f]) => passed(f));
+    const storyform = passed(path.join(tmp, "with-storyform.ncp.json"));
+    const head = spawnSync("git", ["-C", NCP, "log", "-1", "--format=%h, %ad", "--date=short"], { encoding: "utf8" }).stdout.trim();
+    say(
+      `- NCP repository at commit ${head || "unknown"}.`,
+      `- The four stories: ${whole.map(([k, r]) => `${k} ${r.ok ? "passes" : "FAILS"}`).join(", ")}.`,
+      `- All ${paths.length} path documents from section 2: ${paths.filter((r) => r.ok).length} of ${paths.length} pass.`,
+      `- Napoleon with NCP's example Storyform added: ${storyform.ok ? "passes" : "FAILS"} (${storyform.lines.join("; ") || "no result lines"}).`,
+    );
+  }
+  say("**Extwee** (github.com/videlais/extwee), a Twee compiler and Twine story tool. Each story is written as Twee by `to-twee` and parsed by Extwee; the hand-written `water.twee` is parsed as it is. What Extwee reads is compared with what our reader makes of the same text.");
+  if (!EXTWEE) say("Not run: give a folder where `npm install extwee` was run with `--extwee`.");
+  else {
+    const entry = createRequire(path.join(EXTWEE, "package.json")).resolve("extwee");
+    const extwee = await import(pathToFileURL(entry).href);
+    const version = JSON.parse(fs.readFileSync(path.join(EXTWEE, "node_modules/extwee/package.json"), "utf8")).version;
+    const texts: [string, string][] = [...STORIES.map((s): [string, string] => [`\`${s.key}\` exported`, toTwee(s.doc)]), ["`water.twee` as written", fs.readFileSync(path.join(ROOT, "examples/twee/water.twee"), "utf8")]];
+    say(
+      `Extwee ${version}.`,
+      "",
+      "| Twee text | Passages: Extwee | Scenes: ours | Start agrees | `cut` tags agree | Compiles to Twine 2 HTML |",
+      "|---|--:|--:|---|---|---|",
+      ...texts.map(([name, twee]) => {
+        const theirs = extwee.parseTwee(twee);
+        const ours = fromTwee(twee).video;
+        const cuts = ours.nodes.filter((n) => ours.edges.some((e) => e.from === n.id && e.kind === "cut")).length;
+        const slug = (t: string) => (/^[A-Za-z0-9_-]+$/.test(t) ? t : t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
+        let html = "";
+        try {
+          html = theirs.toTwine2HTML();
+        } catch {
+          html = "";
+        }
+        return `| ${name} | ${theirs.passages.length} | ${ours.nodes.length} | ${slug(theirs.start) === ours.entry ? "yes" : "NO"} | ${theirs.passages.filter((p: { tags: string[] }) => p.tags.includes("cut")).length === cuts ? "yes" : "NO"} | ${html.includes("tw-storydata") ? "yes" : "NO"} |`;
+      }),
+    );
+  }
+  fs.rmSync(tmp, { recursive: true });
 }
 
 fs.writeFileSync(path.join(ROOT, "eval/results.md"), out.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n");

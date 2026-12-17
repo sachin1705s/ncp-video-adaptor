@@ -22,7 +22,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { NAMESPACE, assemble, mimeOf, pathDocument, read, reel, stats, wrap, ways } from "./src/index.ts";
 import { documentFromTwee, toTwee } from "./src/twee.ts";
-import { problems } from "./src/validate.ts";
+import { fileProblems, problems } from "./src/validate.ts";
 import type { Asset, Document, Outline, OutlineScene, VideoStory } from "./src/index.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -37,7 +37,7 @@ const flags: Record<string, string | true> = {};
 const args: string[] = [];
 for (let i = 0; i < rest.length; i++) {
   if (!rest[i].startsWith("--")) args.push(rest[i]);
-  else if (i + 1 < rest.length && !rest[i + 1].startsWith("--") && !["player", "probe", "hash", "json"].includes(rest[i].slice(2))) flags[rest[i].slice(2)] = rest[++i];
+  else if (i + 1 < rest.length && !rest[i + 1].startsWith("--") && !["player", "probe", "hash", "json", "files"].includes(rest[i].slice(2))) flags[rest[i].slice(2)] = rest[++i];
   else flags[rest[i].slice(2)] = true;
 }
 const flag = (name: string) => (typeof flags[name] === "string" ? (flags[name] as string) : undefined);
@@ -308,10 +308,10 @@ function play(folder: string) {
 
 if (command === "pack") pack(args[0]);
 else if (command === "check") {
-  const bad = problems(load(args[0]));
+  const bad = [...problems(load(args[0])), ...(flags.files ? fileProblems(load(args[0]), path.dirname(args[0])) : [])];
   if (bad.length) fail(`${args[0]} has ${bad.length} problem${bad.length > 1 ? "s" : ""}:\n  ${bad.join("\n  ")}`);
   const video = read(load(args[0]))!;
-  console.log(`${args[0]}: valid NCP Core 3.0.0-rc.1 with a playable ${NAMESPACE} payload (${video.nodes.length} scenes, ${video.nodes.filter((n) => n.ending).length} endings)`);
+  console.log(`${args[0]}: valid NCP Core 3.0.0-rc.1 with a playable ${NAMESPACE} payload (${video.nodes.length} scenes, ${video.nodes.filter((n) => n.ending).length} endings)${flags.files ? "; every file kept beside it is there and as recorded" : ""}`);
 } else if (command === "show") show(load(args[0]));
 else if (command === "stats") showStats(load(args[0]));
 else if (command === "to-twee") {
@@ -346,9 +346,11 @@ else {
       Make story.ncp.json from a folder of videos. With an outline.json the
       scenes join as it says; without one they play in the order of their names.
       --player also writes index.html, --probe reads lengths and sizes with ffprobe.
-  check <doc>
+  check <doc> [--files]
       Validate against NCP Core and the story-video schema, then check that
       every id resolves and the story can be played from its entry to an ending.
+      --files also checks that each file kept beside the document is there,
+      and has the size and SHA-256 the document records (pack --hash records them).
   show <doc>
       Print the scenes and what follows what.
   stats <doc> [--json] [--limit N]

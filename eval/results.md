@@ -69,7 +69,7 @@ Of the 23 kinds of damage inside the payload or in its tie to the envelope:
 - the graph check reports 17;
 - at least one layer reports 23, and 23 of them in every trial.
 
-The 3 envelope faults are the control: the Core schema reports 3 of them in every trial and no other layer reports any. The 2 "beyond" faults are damage that no check on a document alone can see (a file that is not where the document says; two scenes that name each other's Moment); 0 of them are caught, and they are listed so the misses are on the record.
+The 3 envelope faults are the control: the Core schema reports 3 of them in every trial and no other layer reports any. The 2 "beyond" faults are damage that no check on a document alone can see (a file that is not where the document says; two scenes that name each other's Moment); 0 of them are caught, and they are listed so the misses are on the record. The first is within reach of a check that also looks at the files (section 8). The second is not within reach of any check: both Moments exist, and only a reader can say that a summary belongs to another scene.
 
 ## 4. A second reader
 `tools/reader.py` shares no code with the library and uses only Python's standard library. It reads the title and Storytelling Moments as a tool that knows only NCP Core would, then works out the routes from `entry`, `nodes` and `edges` on its own.
@@ -109,9 +109,42 @@ The Napoleon document already carries a payload from the tool that wrote it (`in
 
 | Route | Clips, in order | How joined | Clips add up to (s) | Joined file (s) | Within 0.5 s | Time (s) |
 |---|---|---|--:|--:|---|--:|
-| `mixed-1` | mp4 1280×720, mp4 1920×1080, webm 640×360, mov 720×1280 | re-encoded | 15 | 15 | yes | 1.21 |
-| `mixed-2` | mp4 1280×720, mp4 1920×1080, webm 640×360, no video, mp4 1280×720 | re-encoded | 16 | 16 | yes | 1.36 |
-| `mixed-3` | mp4 1280×720, mp4 1920×1080, m3u8 854×480, mov 720×1280 | re-encoded | 17 | 17.1 | yes | 1.20 |
-| `alike` | 4 × mp4 1280×720 | copied | 16 | 16 | yes | 0.28 |
+| `mixed-1` | mp4 1280×720, mp4 1920×1080, webm 640×360, mov 720×1280 | re-encoded | 15 | 15 | yes | 1.24 |
+| `mixed-2` | mp4 1280×720, mp4 1920×1080, webm 640×360, no video, mp4 1280×720 | re-encoded | 16 | 16 | yes | 1.82 |
+| `mixed-3` | mp4 1280×720, mp4 1920×1080, m3u8 854×480, mov 720×1280 | re-encoded | 17 | 17.1 | yes | 1.25 |
+| `alike` | 4 × mp4 1280×720 | copied | 16 | 16 | yes | 0.30 |
 
 The clips are short test patterns made by `examples/mixed/make-clips.sh`, so the times show that mismatched clips join at all and what a copy saves; they are not a measure of long or camera-shot footage. A scene with no video is passed over in the joined file.
+
+## 8. Files
+`ncp-video check --files` is the one check that leaves the document: each asset kept beside it must be there, of the recorded size and, where `pack --hash` recorded one, with the recorded SHA-256. The mixed story was packed with hashes into a scratch folder and each of its files damaged in turn. The four document layers see none of this, as section 3 showed.
+
+| Fault | What is done | Files tried | Document layers | File check |
+|---|---|--:|--:|--:|
+| `file-gone` | the file is removed | 6 | – | all |
+| `file-cut-short` | the file loses its last 100 bytes | 6 | – | all |
+| `file-changed` | one byte in the middle is changed, the size kept | 6 | – | all |
+
+Before any damage the packed story passes the document layers and the file check: yes. For the HLS stream the file checked is the playlist; its segments are not listed in the document and are not checked. Assets at a URL are not fetched.
+
+## 9. Tools we did not write
+Sections 3 to 6 use this repository's own code on both sides. Here the documents are given to two tools written by others.
+
+**NCP's reference validator** (`npm run validate:file` in the NCP repository). It validates the Core envelope, and a `dramatica:` payload when one is present; it does not know `story-video:`, so this shows that our documents are well-formed NCP, not that the payload is right.
+
+- NCP repository at commit 65670a8, 2026-11-19.
+- The four stories: `napoleon` passes, `outline` passes, `twee` passes, `mixed` passes.
+- All 26 path documents from section 2: 26 of 26 pass.
+- Napoleon with NCP's example Storyform added: passes (PASS NCP Core schema; PASS Dramatica profile transport schema).
+
+**Extwee** (github.com/videlais/extwee), a Twee compiler and Twine story tool. Each story is written as Twee by `to-twee` and parsed by Extwee; the hand-written `water.twee` is parsed as it is. What Extwee reads is compared with what our reader makes of the same text.
+
+Extwee 2.4.3.
+
+| Twee text | Passages: Extwee | Scenes: ours | Start agrees | `cut` tags agree | Compiles to Twine 2 HTML |
+|---|--:|--:|---|---|---|
+| `napoleon` exported | 54 | 54 | yes | yes | yes |
+| `outline` exported | 7 | 7 | yes | yes | yes |
+| `twee` exported | 12 | 12 | yes | yes | yes |
+| `mixed` exported | 7 | 7 | yes | yes | yes |
+| `water.twee` as written | 12 | 12 | yes | yes | yes |
