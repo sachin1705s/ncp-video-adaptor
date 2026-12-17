@@ -5,6 +5,7 @@
  *   pack <folder>          a folder of videos becomes story.ncp.json
  *   check <doc>            is this a valid NCP document with a playable story-video payload?
  *   show <doc>             the scenes and what follows what, as text
+ *   stats <doc>            every route through the story, counted and measured
  *   path <doc> <ids>       one viewing as its own document, and as one MP4 with --mp4
  *   play <folder>          serve a folder and its player on localhost
  *
@@ -33,7 +34,7 @@ const flags: Record<string, string | true> = {};
 const args: string[] = [];
 for (let i = 0; i < rest.length; i++) {
   if (!rest[i].startsWith("--")) args.push(rest[i]);
-  else if (i + 1 < rest.length && !rest[i + 1].startsWith("--") && !["player", "probe", "hash"].includes(rest[i].slice(2))) flags[rest[i].slice(2)] = rest[++i];
+  else if (i + 1 < rest.length && !rest[i + 1].startsWith("--") && !["player", "probe", "hash", "json"].includes(rest[i].slice(2))) flags[rest[i].slice(2)] = rest[++i];
   else flags[rest[i].slice(2)] = true;
 }
 const flag = (name: string) => (typeof flags[name] === "string" ? (flags[name] as string) : undefined);
@@ -168,6 +169,29 @@ function show(doc: Document) {
   }
 }
 
+// ---------------------------------------------------------------- stats
+
+function showStats(doc: Document) {
+  const video = read(doc) ?? fail(`No ${NAMESPACE} payload in this document.`);
+  const limit = flag("limit") ? Number(flag("limit")) : undefined;
+  const s = stats(video, limit);
+  if (flags.json) return void console.log(JSON.stringify(s, null, 1));
+  const range = (r: { least: number; median: number; most: number }, show: (n: number) => string) => (r.least === r.most ? show(r.least) : `${show(r.least)} to ${show(r.most)} (median ${show(r.median)})`);
+  const whole = (n: number) => `${Math.round(n * 10) / 10}`;
+  const percent = (n: number) => `${Math.round(n * 100)}%`;
+  console.log(`${doc.story.title ?? doc.story.id}`);
+  console.log(`${s.scenes} scenes, ${s.decisions} decision${s.decisions === 1 ? "" : "s"}, ${s.endings} ending${s.endings === 1 ? "" : "s"}${s.seconds ? `, ${whole(s.seconds)} s of video` : ""}`);
+  console.log(`${s.routes}${s.capped ? " or more" : ""} route${s.routes === 1 ? "" : "s"} from the entry to an ending without passing a scene twice`);
+  console.log(`  endings reached     ${s.endingsReached} of ${s.endings}`);
+  console.log(`  scenes on a route   ${s.scenesOnARoute} of ${s.scenes}`);
+  console.log(`  scenes per route    ${range(s.perRoute.scenes, whole)}`);
+  console.log(`  choices per route   ${range(s.perRoute.choices, whole)}`);
+  if (s.seconds) console.log(`  seconds per route   ${range(s.perRoute.seconds, whole)}`);
+  console.log(`  one viewing sees    ${range(s.perRoute.share, percent)} of the ${s.seconds ? "footage" : "scenes"}`);
+  if (s.untimed) console.log(`  ${s.untimed} scene${s.untimed === 1 ? " has" : "s have"} a video with no length on record; the seconds leave ${s.untimed === 1 ? "it" : "them"} out (pack --probe reads lengths)`);
+  if (s.capped) console.log(`  counting stopped at ${s.routes} routes; --limit raises it`);
+}
+
 // ---------------------------------------------------------------- path
 
 interface Probe {
@@ -285,6 +309,7 @@ else if (command === "check") {
   const video = read(load(args[0]))!;
   console.log(`${args[0]}: valid NCP Core 3.0.0-rc.1 with a playable ${NAMESPACE} payload (${video.nodes.length} scenes, ${video.nodes.filter((n) => n.ending).length} endings)`);
 } else if (command === "show") show(load(args[0]));
+else if (command === "stats") showStats(load(args[0]));
 else if (command === "path") takePath(args[0], args[1]);
 else if (command === "play") play(args[0]);
 else {
@@ -299,6 +324,9 @@ else {
       every id resolves and the story can be played from its entry to an ending.
   show <doc>
       Print the scenes and what follows what.
+  stats <doc> [--json] [--limit N]
+      Count every route from the entry to an ending, and say how long each
+      runs and how much of the footage one viewing sees.
   path <doc> <id,id,...> [--out file] [--mp4 file]
       Write one viewing as its own NCP document; --mp4 also joins its clips.
   play <folder> [--port 4400]

@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { NAMESPACE, assemble, check, pathDocument, pathProblems, read, reel, ways, wrap } from "../src/index.ts";
+import { NAMESPACE, assemble, check, pathDocument, pathProblems, read, reel, routes, stats, ways, wrap } from "../src/index.ts";
 import type { Document, Outline } from "../src/index.ts";
 import { layers, problems } from "../src/validate.ts";
 import { FAULTS, inject } from "../tools/faults.ts";
@@ -156,4 +156,22 @@ test("every fault a check is meant to see is seen, and none of them by the Core 
     else assert.equal(t.caught, t.trials, `${t.fault} got past every layer`);
     if (t.where !== "envelope") assert.equal(t.core, 0, `${t.fault} is not something the Core schema can see`);
   }
+});
+
+test("routes: every way from the entry to an ending, each one a path that checks", () => {
+  const video = read(napoleon)!;
+  const all = routes(video).routes;
+  const s = stats(video);
+  assert.equal(s.routes, all.length);
+  assert.equal(s.endingsReached, 8);
+  assert.equal(new Set(all.map((r) => r.nodes.join(">"))).size, all.length, "no route is counted twice");
+  for (const r of all) {
+    assert.deepEqual(pathProblems(video, r.nodes), []);
+    assert.deepEqual(read(pathDocument(napoleon, r.nodes))!.paths![0].chose, r.chose);
+  }
+  assert.ok(s.perRoute.share.least > 0 && s.perRoute.share.most < 1, "no single viewing sees everything");
+  // A loop is walked out of, not round: a -> b -> (a | end) has one route.
+  const loop = assemble({ scenes: [{ id: "a", next: "b" }, { id: "b", choices: [{ label: "Again", to: "a" }, { label: "Leave", to: "end" }] }, { id: "end" }] });
+  assert.deepEqual(routes(loop).routes, [{ nodes: ["a", "b", "end"], chose: ["", "Leave"] }]);
+  assert.equal(routes(video, 3).capped, true);
 });
