@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { NAMESPACE, assemble, check, pathDocument, pathProblems, read, reel, routes, stats, ways, wrap } from "../src/index.ts";
 import type { Document, Outline } from "../src/index.ts";
+import { documentFromTwee, fromTwee, textOf, toTwee } from "../src/twee.ts";
 import { layers, problems } from "../src/validate.ts";
 import { FAULTS, inject } from "../tools/faults.ts";
 
@@ -174,4 +175,33 @@ test("routes: every way from the entry to an ending, each one a path that checks
   const loop = assemble({ scenes: [{ id: "a", next: "b" }, { id: "b", choices: [{ label: "Again", to: "a" }, { label: "Leave", to: "end" }] }, { id: "end" }] });
   assert.deepEqual(routes(loop).routes, [{ nodes: ["a", "b", "end"], chose: ["", "Leave"] }]);
   assert.equal(routes(video, 3).capped, true);
+});
+
+test("twee: a hand-written Twine story comes in with its loops, cuts and endings", () => {
+  const twee = fs.readFileSync(path.join(ROOT, "examples/twee/water.twee"), "utf8");
+  const { video, title, ifid } = fromTwee(twee);
+  assert.equal(title, "Water at Half Past Six");
+  assert.equal(ifid, "7C1E0B52-3A94-4D6F-9B1E-52A0C4D7E318");
+  assert.deepEqual(check(video), []);
+  assert.equal(video.entry, "twenty-five-past-six");
+  assert.equal(video.nodes.find((n) => n.id === "the-stairs")?.title, "The stairs");
+  // The four ways of writing a link, and a passage tagged as a cut.
+  assert.deepEqual(ways(video, "the-stairs").map((e) => [e.label, e.to]), [["Up to the terrace", "the-terrace"], ["Down, to make sure the pump is really on", "the-switch"], ["Ask Kamat what the buckets are for", "Kamat"]]);
+  assert.deepEqual(ways(video, "the-switch"), [{ from: "the-switch", to: "the-stairs", kind: "cut" }]);
+  assert.equal(video.nodes.filter((n) => n.ending).length, 4);
+  assert.ok(!video.nodes[0].summary!.includes("[["), "links are not left in the text");
+  assert.deepEqual(layers(documentFromTwee(twee)), { core: [], link: [], shape: [], graph: [] });
+  assert.deepEqual(read(json(path.join(ROOT, "examples/twee/story.ncp.json"))), read(documentFromTwee(twee)), "the checked-in document is this file read in");
+  assert.throws(() => fromTwee(":: A\n[[B]]\n"), /links to "B", which is not a passage/);
+});
+
+test("twee: out and back keeps the graph and the text, and nothing else", () => {
+  for (const doc of [napoleon, documentFromTwee(fs.readFileSync(path.join(ROOT, "examples/twee/water.twee"), "utf8"))]) {
+    const before = read(doc)!;
+    const after = fromTwee(toTwee(doc)).video;
+    assert.equal(after.entry, before.entry);
+    assert.deepEqual(after.nodes.map((n) => [n.id, textOf(n), !!n.ending]), before.nodes.map((n) => [n.id, textOf(n), !!n.ending]));
+    assert.deepEqual(after.edges.map((e) => [e.from, e.to, e.kind, e.label]), before.edges.map((e) => [e.from, e.to, e.kind, e.label]));
+    assert.deepEqual(after.assets, [], "Twee has nowhere to keep a video");
+  }
 });

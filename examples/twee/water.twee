@@ -1,0 +1,81 @@
+:: StoryTitle
+Water at Half Past Six
+
+
+:: StoryData
+{
+  "ifid": "7C1E0B52-3A94-4D6F-9B1E-52A0C4D7E318",
+  "start": "Twenty-five past six"
+}
+
+
+:: Twenty-five past six
+The municipal water runs from half past six to seven and not a minute more. The pump switch is on the ground floor, the tank is on the terrace, and you are on the third floor in between.
+
+[[Go down to the switch->The switch]]
+[[Go up and look at the tank first->The terrace]]
+[[Turn over. Someone else will do it->Nobody did it]]
+
+
+:: The switch [cut]
+The meter box is open, as always. You push the green button and the pump under the stairs starts its knocking.
+
+[[The stairs]]
+
+
+:: The stairs
+Kamat from the fourth floor is coming down with two buckets. The pump is knocking below you and the terrace door is above.
+
+[[Up to the terrace|The terrace]]
+[[The switch<-Down, to make sure the pump is really on]]
+[[Ask Kamat what the buckets are for->Kamat]]
+
+
+:: The terrace
+The tank lid is held down by a brick. You lift it and look in, and cannot tell whether the level is rising or you only want it to be.
+
+[[Wait here until it fills->The parapet]]
+[[Go back down->The stairs]]
+[[Shout down the stairwell for someone to check the switch->Shouting]]
+
+
+:: Shouting [cut]
+Your voice goes down four floors and comes back with nothing. Somebody's pressure cooker answers.
+
+[[The stairs]]
+
+
+:: The parapet
+You sit on the parapet. The tank ticks as it takes the weight, and a crow watches you from the dish antenna.
+
+[[Stay until water comes out of the overflow pipe->A full tank]]
+[[This is slow. Go down, make tea, come back->Tea]]
+
+
+:: Tea [cut]
+You put the pan on. The milk has not come yet, so it is black tea.
+
+[[The overflow]]
+
+
+:: The overflow
+At ten to seven water is running down the outside of the building past your kitchen window, onto the second floor's washing. You will hear about it at the society meeting.
+
+
+:: A full tank
+The pipe spits, then runs. You go down and press the red button and the knocking stops. Seven flats have water till tomorrow, and none of them know it was you.
+
+
+:: Kamat
+Kamat says the pump has tripped every day this week and he is done trusting it. He fills his buckets at the ground-floor tap, the way everyone did before the tank was built.
+
+[[Fetch your own buckets and stand behind him->Two buckets]]
+[[Tell him it is working today, and go up->The terrace]]
+
+
+:: Two buckets
+Two buckets, three floors, one trip. Enough for a bath and the dishes if nobody is ambitious.
+
+
+:: Nobody did it
+At eight the tap coughs and gives air. By nine there is a tanker in the lane and the watchman is going door to door for two hundred rupees a flat.

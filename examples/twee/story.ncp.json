@@ -1,0 +1,352 @@
+{
+ "ncp_version": "3.0.0-rc.1",
+ "document": {
+  "id": "ncp_document_water-at-half-past-six",
+  "created_at": "2026-12-17T20:00:45.346Z",
+  "updated_at": "2026-12-17T20:00:45.346Z",
+  "authorship": [
+   {
+    "id": "ncp-video",
+    "name": "ncp-video from-twee",
+    "role": "adapter"
+   }
+  ],
+  "provenance": [
+   {
+    "at": "2026-12-17T20:00:45.346Z",
+    "action": "video-story-assembled",
+    "actor_id": "ncp-video"
+   }
+  ]
+ },
+ "story": {
+  "id": "story_water-at-half-past-six",
+  "title": "Water at Half Past Six",
+  "external_references": [
+   {
+    "system": "ifid",
+    "value": "7C1E0B52-3A94-4D6F-9B1E-52A0C4D7E318"
+   }
+  ]
+ },
+ "profiles": [],
+ "extensions": [
+  {
+   "namespace": "story-video:",
+   "version": "1.0.0",
+   "schema": "urn:story-video:1.0.0"
+  }
+ ],
+ "storytelling_moments": [
+  {
+   "id": "moment_twenty-five-past-six",
+   "summary": "The municipal water runs from half past six to seven and not a minute more. The pump switch is on the ground floor, the tank is on the terrace, and you are on the third floor in between.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "twenty-five-past-six",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_the-switch",
+   "summary": "The meter box is open, as always. You push the green button and the pump under the stairs starts its knocking.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "the-switch",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_the-stairs",
+   "summary": "Kamat from the fourth floor is coming down with two buckets. The pump is knocking below you and the terrace door is above.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "the-stairs",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_the-terrace",
+   "summary": "The tank lid is held down by a brick. You lift it and look in, and cannot tell whether the level is rising or you only want it to be.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "the-terrace",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_Shouting",
+   "summary": "Your voice goes down four floors and comes back with nothing. Somebody's pressure cooker answers.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "Shouting",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_the-parapet",
+   "summary": "You sit on the parapet. The tank ticks as it takes the weight, and a crow watches you from the dish antenna.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "the-parapet",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_Tea",
+   "summary": "You put the pan on. The milk has not come yet, so it is black tea.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "Tea",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_the-overflow",
+   "summary": "At ten to seven water is running down the outside of the building past your kitchen window, onto the second floor's washing. You will hear about it at the society meeting.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "the-overflow",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_a-full-tank",
+   "summary": "The pipe spits, then runs. You go down and press the red button and the knocking stops. Seven flats have water till tomorrow, and none of them know it was you.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "a-full-tank",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_Kamat",
+   "summary": "Kamat says the pump has tripped every day this week and he is done trusting it. He fills his buckets at the ground-floor tap, the way everyone did before the tank was built.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "Kamat",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_two-buckets",
+   "summary": "Two buckets, three floors, one trip. Enough for a bath and the dishes if nobody is ambitious.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "two-buckets",
+     "entity_type": "node"
+    }
+   ]
+  },
+  {
+   "id": "moment_nobody-did-it",
+   "summary": "At eight the tap coughs and gives air. By nine there is a tanker in the lane and the watchman is going door to door for two hundred rupees a flat.",
+   "references": [
+    {
+     "system": "story-video",
+     "value": "nobody-did-it",
+     "entity_type": "node"
+    }
+   ]
+  }
+ ],
+ "contributions": [],
+ "attestations": [],
+ "payloads": {
+  "story-video:": {
+   "entry": "twenty-five-past-six",
+   "nodes": [
+    {
+     "id": "twenty-five-past-six",
+     "title": "Twenty-five past six",
+     "summary": "The municipal water runs from half past six to seven and not a minute more. The pump switch is on the ground floor, the tank is on the terrace, and you are on the third floor in between.",
+     "moment": "moment_twenty-five-past-six"
+    },
+    {
+     "id": "the-switch",
+     "title": "The switch",
+     "summary": "The meter box is open, as always. You push the green button and the pump under the stairs starts its knocking.",
+     "moment": "moment_the-switch"
+    },
+    {
+     "id": "the-stairs",
+     "title": "The stairs",
+     "summary": "Kamat from the fourth floor is coming down with two buckets. The pump is knocking below you and the terrace door is above.",
+     "moment": "moment_the-stairs"
+    },
+    {
+     "id": "the-terrace",
+     "title": "The terrace",
+     "summary": "The tank lid is held down by a brick. You lift it and look in, and cannot tell whether the level is rising or you only want it to be.",
+     "moment": "moment_the-terrace"
+    },
+    {
+     "id": "Shouting",
+     "summary": "Your voice goes down four floors and comes back with nothing. Somebody's pressure cooker answers.",
+     "moment": "moment_Shouting"
+    },
+    {
+     "id": "the-parapet",
+     "title": "The parapet",
+     "summary": "You sit on the parapet. The tank ticks as it takes the weight, and a crow watches you from the dish antenna.",
+     "moment": "moment_the-parapet"
+    },
+    {
+     "id": "Tea",
+     "summary": "You put the pan on. The milk has not come yet, so it is black tea.",
+     "moment": "moment_Tea"
+    },
+    {
+     "id": "the-overflow",
+     "title": "The overflow",
+     "summary": "At ten to seven water is running down the outside of the building past your kitchen window, onto the second floor's washing. You will hear about it at the society meeting.",
+     "ending": true,
+     "moment": "moment_the-overflow"
+    },
+    {
+     "id": "a-full-tank",
+     "title": "A full tank",
+     "summary": "The pipe spits, then runs. You go down and press the red button and the knocking stops. Seven flats have water till tomorrow, and none of them know it was you.",
+     "ending": true,
+     "moment": "moment_a-full-tank"
+    },
+    {
+     "id": "Kamat",
+     "summary": "Kamat says the pump has tripped every day this week and he is done trusting it. He fills his buckets at the ground-floor tap, the way everyone did before the tank was built.",
+     "moment": "moment_Kamat"
+    },
+    {
+     "id": "two-buckets",
+     "title": "Two buckets",
+     "summary": "Two buckets, three floors, one trip. Enough for a bath and the dishes if nobody is ambitious.",
+     "ending": true,
+     "moment": "moment_two-buckets"
+    },
+    {
+     "id": "nobody-did-it",
+     "title": "Nobody did it",
+     "summary": "At eight the tap coughs and gives air. By nine there is a tanker in the lane and the watchman is going door to door for two hundred rupees a flat.",
+     "ending": true,
+     "moment": "moment_nobody-did-it"
+    }
+   ],
+   "edges": [
+    {
+     "from": "twenty-five-past-six",
+     "to": "the-switch",
+     "kind": "choice",
+     "label": "Go down to the switch"
+    },
+    {
+     "from": "twenty-five-past-six",
+     "to": "the-terrace",
+     "kind": "choice",
+     "label": "Go up and look at the tank first"
+    },
+    {
+     "from": "twenty-five-past-six",
+     "to": "nobody-did-it",
+     "kind": "choice",
+     "label": "Turn over. Someone else will do it"
+    },
+    {
+     "from": "the-switch",
+     "to": "the-stairs",
+     "kind": "cut"
+    },
+    {
+     "from": "the-stairs",
+     "to": "the-terrace",
+     "kind": "choice",
+     "label": "Up to the terrace"
+    },
+    {
+     "from": "the-stairs",
+     "to": "the-switch",
+     "kind": "choice",
+     "label": "Down, to make sure the pump is really on"
+    },
+    {
+     "from": "the-stairs",
+     "to": "Kamat",
+     "kind": "choice",
+     "label": "Ask Kamat what the buckets are for"
+    },
+    {
+     "from": "the-terrace",
+     "to": "the-parapet",
+     "kind": "choice",
+     "label": "Wait here until it fills"
+    },
+    {
+     "from": "the-terrace",
+     "to": "the-stairs",
+     "kind": "choice",
+     "label": "Go back down"
+    },
+    {
+     "from": "the-terrace",
+     "to": "Shouting",
+     "kind": "choice",
+     "label": "Shout down the stairwell for someone to check the switch"
+    },
+    {
+     "from": "Shouting",
+     "to": "the-stairs",
+     "kind": "cut"
+    },
+    {
+     "from": "the-parapet",
+     "to": "a-full-tank",
+     "kind": "choice",
+     "label": "Stay until water comes out of the overflow pipe"
+    },
+    {
+     "from": "the-parapet",
+     "to": "Tea",
+     "kind": "choice",
+     "label": "This is slow. Go down, make tea, come back"
+    },
+    {
+     "from": "Tea",
+     "to": "the-overflow",
+     "kind": "cut"
+    },
+    {
+     "from": "Kamat",
+     "to": "two-buckets",
+     "kind": "choice",
+     "label": "Fetch your own buckets and stand behind him"
+    },
+    {
+     "from": "Kamat",
+     "to": "the-terrace",
+     "kind": "choice",
+     "label": "Tell him it is working today, and go up"
+    }
+   ],
+   "assets": []
+  }
+ }
+}

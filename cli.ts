@@ -6,6 +6,8 @@
  *   check <doc>            is this a valid NCP document with a playable story-video payload?
  *   show <doc>             the scenes and what follows what, as text
  *   stats <doc>            every route through the story, counted and measured
+ *   from-twee <file.twee>  a Twine story (Twee 3) becomes story.ncp.json
+ *   to-twee <doc>          the story's graph and text as Twee 3
  *   path <doc> <ids>       one viewing as its own document, and as one MP4 with --mp4
  *   play <folder>          serve a folder and its player on localhost
  *
@@ -19,6 +21,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { NAMESPACE, assemble, mimeOf, pathDocument, read, reel, stats, wrap, ways } from "./src/index.ts";
+import { documentFromTwee, toTwee } from "./src/twee.ts";
 import { problems } from "./src/validate.ts";
 import type { Asset, Document, Outline, OutlineScene, VideoStory } from "./src/index.ts";
 
@@ -310,7 +313,30 @@ else if (command === "check") {
   console.log(`${args[0]}: valid NCP Core 3.0.0-rc.1 with a playable ${NAMESPACE} payload (${video.nodes.length} scenes, ${video.nodes.filter((n) => n.ending).length} endings)`);
 } else if (command === "show") show(load(args[0]));
 else if (command === "stats") showStats(load(args[0]));
-else if (command === "path") takePath(args[0], args[1]);
+else if (command === "to-twee") {
+  let twee: string;
+  try {
+    twee = toTwee(load(args[0]));
+  } catch (e) {
+    fail((e as Error).message);
+  }
+  if (flag("out")) fs.writeFileSync(flag("out")!, twee);
+  else process.stdout.write(twee);
+} else if (command === "from-twee") {
+  if (!args[0] || !fs.existsSync(args[0])) fail("Give the path of a Twee file.");
+  let doc: Document;
+  try {
+    doc = documentFromTwee(fs.readFileSync(args[0], "utf8"));
+  } catch (e) {
+    fail(`Could not read ${args[0]}: ${(e as Error).message}`);
+  }
+  const bad = problems(doc);
+  if (bad.length) fail(`The story does not hold together:\n  ${bad.join("\n  ")}`);
+  const out = flag("out") ?? path.join(path.dirname(args[0]), "story.ncp.json");
+  fs.writeFileSync(out, JSON.stringify(doc, null, 1));
+  const video = read(doc)!;
+  console.log(`${out}: ${video.nodes.length} scenes, ${video.edges.filter((e) => e.kind === "choice").length} choices, ${video.nodes.filter((n) => n.ending).length} endings`);
+} else if (command === "path") takePath(args[0], args[1]);
 else if (command === "play") play(args[0]);
 else {
   console.log(`ncp-video <command>
@@ -327,6 +353,12 @@ else {
   stats <doc> [--json] [--limit N]
       Count every route from the entry to an ending, and say how long each
       runs and how much of the footage one viewing sees.
+  from-twee <file.twee> [--out file]
+      Make story.ncp.json from a Twine story saved as Twee 3. Each passage is a
+      scene and each link a choice; a passage tagged "cut" with one link goes straight on.
+  to-twee <doc> [--out file]
+      Write the story as Twee 3. Twee holds the graph and one text per scene;
+      titles, videos, scripts and reviews stay behind.
   path <doc> <id,id,...> [--out file] [--mp4 file]
       Write one viewing as its own NCP document; --mp4 also joins its clips.
   play <folder> [--port 4400]
