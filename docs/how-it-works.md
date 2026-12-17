@@ -106,10 +106,12 @@ That is all a player needs. Everything else in the schema is optional and exists
 
 ### Checking
 
-A JSON Schema can say that an edge has a `from` and a `to`. It cannot say that they exist. So there are two checks, and `ncp-video check` runs both, after validating the envelope against the NCP Core schema:
+A JSON Schema can say that an edge has a `from` and a `to`. It cannot say that they exist. So `ncp-video check` runs four layers in order, and `layers(doc)` in `src/validate.ts` returns each one's findings on its own:
 
-1. **Shape**, against `schema/story-video-1.0.0.schema.json`: required fields, allowed values, a choice edge must have a label.
-2. **Sense**, in `check(video)`, which returns plain sentences:
+0. **Core**, against the NCP Core schema: the envelope.
+1. **Link**, in `linkProblems(doc)`: the extension is declared and has a payload, and the Storytelling Moment each scene names is one the document holds.
+2. **Shape**, against `schema/story-video-1.0.0.schema.json`: required fields, allowed values, a choice edge must have a label.
+3. **Graph**, in `check(video)`, which returns plain sentences:
    - every asset id a node names is an asset, and of the right kind;
    - every edge starts and ends at a node;
    - no scene both cuts on and offers choices, or cuts to two places;
@@ -119,6 +121,8 @@ A JSON Schema can say that an edge has a `from` and a `to`. It cannot say that t
    - every recorded path really is a walk along the edges.
 
 Loops are allowed. A loop with no exit is not.
+
+`tools/faults.ts` tests the layers against each other by breaking valid documents in 28 named ways; [eval/results.md](../eval/results.md) has the table. The Core schema sees none of the damage inside the payload, which is why the other three exist.
 
 ### One viewing
 

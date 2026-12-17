@@ -13,7 +13,8 @@
   "bin": { "ncp-video": "./cli.ts" },
   "scripts": {
     "test": "node --test \"test/*.test.ts\"",
-    "check": "node cli.ts check examples/napoleon/story.ncp.json"
+    "check": "node cli.ts check examples/napoleon/story.ncp.json",
+    "eval": "node eval/run.ts"
   },
   "dependencies": {
     "ajv": "^8.17.1",

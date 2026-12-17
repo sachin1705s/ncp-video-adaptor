@@ -222,7 +222,7 @@ function probeForJoin(src: string): Probe {
 }
 
 /** The clips of a path as one MP4. Copies the streams when the clips all match; otherwise fits them to the first and encodes once. */
-function join(sources: string[], out: string) {
+function join(sources: string[], out: string): "copied" | "re-encoded" {
   const probes = sources.map(probeForJoin);
   let run;
   if (probes.every((p) => p.key === probes[0].key)) {
@@ -242,6 +242,7 @@ function join(sources: string[], out: string) {
     run = spawnSync("ffmpeg", ["-loglevel", "error", "-y", ...sources.flatMap((s) => ["-i", s]), "-filter_complex", filter, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out], { encoding: "utf8" });
   }
   if (run.status !== 0) fail(`ffmpeg could not join the clips: ${run.stderr.trim()}`);
+  return probes.every((p) => p.key === probes[0].key) ? "copied" : "re-encoded";
 }
 
 function takePath(file: string, list: string) {
@@ -261,11 +262,11 @@ function takePath(file: string, list: string) {
   if (mp4) {
     const clips = reel(video, nodes);
     if (!clips.length) fail("None of the scenes on this path has a video.");
-    join(clips.map((a) => (isUrl(a.uri) ? a.uri : path.join(path.dirname(file), a.uri))), mp4);
+    const how = join(clips.map((a) => (isUrl(a.uri) ? a.uri : path.join(path.dirname(file), a.uri))), mp4);
     const made = probeForJoin(mp4);
     render = { uri: path.relative(path.dirname(out), mp4).split(path.sep).join("/"), mime: mimeOf(mp4) ?? "video/mp4", bytes: fs.statSync(mp4).size, seconds: Math.round(made.seconds * 1000) / 1000, width: made.width, height: made.height };
     path_ = pathDocument(doc, nodes, { render });
-    console.log(`${mp4}: ${clips.length} clips, ${Math.round(made.seconds)} s`);
+    console.log(`${mp4}: ${clips.length} clips, ${Math.round(made.seconds)} s, ${how}`);
   }
   fs.writeFileSync(out, JSON.stringify(path_, null, 1));
   const taken = read(path_)!.paths![0];
