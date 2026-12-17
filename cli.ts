@@ -17,9 +17,8 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import Ajv2020 from "ajv/dist/2020.js";
-import addFormats from "ajv-formats";
-import { NAMESPACE, assemble, check, mimeOf, pathDocument, read, reel, wrap, ways } from "./src/index.ts";
+import { NAMESPACE, assemble, mimeOf, pathDocument, read, reel, stats, wrap, ways } from "./src/index.ts";
+import { problems } from "./src/validate.ts";
 import type { Asset, Document, Outline, OutlineScene, VideoStory } from "./src/index.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -56,24 +55,6 @@ function load(file: string): Document {
 const isUrl = (uri: string) => /^[a-z][a-z0-9+.-]*:\/\//i.test(uri);
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "scene";
 const natural = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true, sensitivity: "base" });
-
-// ---------------------------------------------------------------- check
-
-/** Shape against both schemas, then what a schema cannot see. */
-function problems(doc: Document): string[] {
-  const ajv = new Ajv2020({ allErrors: true, strict: false });
-  addFormats(ajv);
-  const schema = (name: string) => JSON.parse(fs.readFileSync(path.join(HERE, "schema", name), "utf8"));
-  const bad: string[] = [];
-  const core = ajv.compile(schema("ncp-core-3.0.0-rc.1.schema.json"));
-  if (!core(doc)) for (const e of core.errors ?? []) bad.push(`NCP Core: ${e.instancePath || "/"} ${e.message}`);
-  const video = read(doc);
-  if (!video) return [...bad, `the document declares no ${NAMESPACE} extension, or has no payload under it`];
-  const shape = ajv.compile(schema("story-video-1.0.0.schema.json"));
-  if (!shape(video)) for (const e of shape.errors ?? []) bad.push(`${NAMESPACE} ${e.instancePath || "/"} ${e.message}`);
-  else bad.push(...check(video));
-  return bad;
-}
 
 // ---------------------------------------------------------------- pack
 

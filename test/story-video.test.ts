@@ -7,6 +7,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { NAMESPACE, assemble, check, pathDocument, pathProblems, read, reel, ways, wrap } from "../src/index.ts";
 import type { Document, Outline } from "../src/index.ts";
+import { layers, problems } from "../src/validate.ts";
+import { FAULTS, inject } from "../tools/faults.ts";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const cli = (...args: string[]) => spawnSync(process.execPath, [path.join(ROOT, "cli.ts"), ...args], { encoding: "utf8" });
@@ -128,4 +130,30 @@ test("cli: a folder of videos packs, plays in name order, and a path joins into 
   assert.equal(render.uri, "mine.mp4");
   assert.ok(render.seconds! > 2.5 && render.seconds! < 3.5, `joined length ${render.seconds}`);
   fs.rmSync(dir, { recursive: true });
+});
+
+test("each layer answers for itself, and the link between payload and envelope is checked", () => {
+  assert.deepEqual(layers(napoleon), { core: [], link: [], shape: [], graph: [] });
+  const doc = structuredClone(napoleon);
+  read(doc)!.nodes[0].moment = "nope";
+  read(doc)!.edges[0].to = "nowhere";
+  const found = layers(doc);
+  assert.deepEqual(found.core, []);
+  assert.deepEqual(found.shape, []);
+  assert.match(found.link.join("\n"), /moment "nope" is not a Storytelling Moment/);
+  assert.match(found.graph.join("\n"), /goes to "nowhere"/);
+  assert.equal(problems(doc).length, found.link.length + found.graph.length);
+  doc.extensions = [];
+  assert.match(layers(doc).link[0], /does not declare the extension/);
+});
+
+test("every fault a check is meant to see is seen, and none of them by the Core schema alone", () => {
+  const tallies = inject([{ name: "napoleon", doc: napoleon }], 5, 7);
+  assert.equal(tallies.length, FAULTS.length);
+  for (const t of tallies) {
+    assert.ok(t.trials > 0, `${t.fault} found nowhere to act`);
+    if (t.where === "beyond") assert.equal(t.caught, 0, `${t.fault} was not expected to be seen`);
+    else assert.equal(t.caught, t.trials, `${t.fault} got past every layer`);
+    if (t.where !== "envelope") assert.equal(t.core, 0, `${t.fault} is not something the Core schema can see`);
+  }
 });
