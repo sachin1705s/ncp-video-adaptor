@@ -108,10 +108,10 @@ That is all a player needs. Everything else in the schema is optional and exists
 
 A JSON Schema can say that an edge has a `from` and a `to`. It cannot say that they exist. So `ncp-video check` runs four layers in order, and `layers(doc)` in `src/validate.ts` returns each one's findings on its own:
 
-0. **Core**, against the NCP Core schema: the envelope.
-1. **Link**, in `linkProblems(doc)`: the extension is declared and has a payload, and the Storytelling Moment each scene names is one the document holds.
-2. **Shape**, against `schema/story-video-1.0.0.schema.json`: required fields, allowed values, a choice edge must have a label.
-3. **Graph**, in `check(video)`, which returns plain sentences:
+1. **Core**, against the NCP Core schema: the envelope.
+2. **Link**, in `linkProblems(doc)`: the extension is declared and has a payload, and the Storytelling Moment each scene names is one the document holds.
+3. **Shape**, against `schema/story-video-1.0.0.schema.json`: required fields, allowed values, a choice edge must have a label.
+4. **Graph**, in `check(video)`, which returns plain sentences:
    - every asset id a node names is an asset, and of the right kind;
    - every edge starts and ends at a node;
    - no scene both cuts on and offers choices, or cuts to two places;
@@ -138,7 +138,7 @@ If the clips are also joined into one file, that file is added as an asset and `
 
 `cli.ts` is the file-system side of the same functions.
 
-`pack` walks a folder. With no `outline.json` it sorts the videos by name the way a person would (2 before 10), makes each a scene, and joins them with cuts. With an outline it follows that. Either way it pairs each video with the picture, sound and subtitle files that share its name, optionally reads lengths and dimensions with ffprobe, calls `assemble` then `wrap`, runs both checks, and only then writes `story.ncp.json`. With `--player` it writes the document into a copy of the player page as well.
+`pack` walks a folder. With no `outline.json` it sorts the videos by name the way a person would (2 before 10), makes each a scene, and joins them with cuts. With an outline it follows that. Either way it pairs each video with the picture, sound and subtitle files that share its name, optionally reads lengths and dimensions with ffprobe, calls `assemble` then `wrap`, runs the checks, and only then writes `story.ncp.json`. With `--player` it writes the document into a copy of the player page as well.
 
 `path` writes a path document, and with `--mp4` joins the clips. It probes each clip first. If codec, size, frame rate and sound format all match, it joins them with ffmpeg's concat demuxer and copies the streams, which is fast and loses nothing. If they do not match, which is the usual case for clips from different sources, it scales and pads each to the first clip's frame, gives silent clips a silent sound track, and encodes once.
 
