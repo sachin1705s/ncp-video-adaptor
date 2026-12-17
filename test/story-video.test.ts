@@ -205,3 +205,25 @@ test("twee: out and back keeps the graph and the text, and nothing else", () => 
     assert.deepEqual(after.assets, [], "Twee has nowhere to keep a video");
   }
 });
+
+test("another namespace's data is left exactly as it was", () => {
+  const profile = json(path.join(ROOT, "test/fixtures/dramatica-profile.json"));
+  const doc = structuredClone(napoleon);
+  doc.profiles.push(profile.declaration);
+  doc.payloads["dramatica:"] = profile.payload;
+  assert.deepEqual(layers(doc), { core: [], link: [], shape: [], graph: [] }, "the document still validates with a Storyform beside the film");
+  const before = JSON.stringify(doc);
+  const video = read(doc)!;
+  const route = routes(video).routes[0].nodes;
+  const taken = pathDocument(doc, route, { at: "2026-01-01T00:00:00.000Z" });
+  stats(video);
+  toTwee(doc);
+  assert.equal(JSON.stringify(doc), before, "reading, walking and taking a path change nothing in the source");
+  assert.deepEqual(video, read(napoleon), "the story reads the same with or without the profile");
+  // A path document is a new document about one viewing: it carries its own payload and declares nothing else.
+  assert.deepEqual(Object.keys(taken.payloads), [NAMESPACE]);
+  assert.deepEqual(taken.profiles, []);
+  assert.deepEqual(taken.extensions.map((e) => e.namespace), [NAMESPACE]);
+  assert.equal(read(taken)!.paths![0].of, doc.document.id, "and names the document that holds the rest");
+  assert.deepEqual(layers(taken), { core: [], link: [], shape: [], graph: [] });
+});

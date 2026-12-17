@@ -593,6 +593,8 @@ export function pathDocument(doc: Document, nodes: string[], opts: { at?: string
       updated_at: at,
       provenance: [...doc.document.provenance, { at, action: "path-recorded", actor_id: doc.document.authorship[0]?.id ?? "story-video", source: { system: "ncp", value: doc.document.id } }],
     },
+    // Other namespaces describe the whole story and stay with it; a declaration without its payload would be a false one.
+    profiles: [],
     extensions: [DECLARATION],
     storytelling_moments: doc.storytelling_moments.filter((m) => moments.has(m.id)),
     payloads: { [NAMESPACE]: path },
