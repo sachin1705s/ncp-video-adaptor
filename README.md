@@ -79,6 +79,27 @@ This writes `my-path.mp4`, the clips joined end to end, and `my-path.ncp.json`, 
 
 The player does the document half of this by itself: its end card has **Save my path**, which downloads the same kind of file from the browser.
 
+## How big a story is
+
+```bash
+node cli.ts stats examples/napoleon/story.ncp.json
+```
+
+counts every route from the entry to an ending that passes no scene twice, and says how long each runs and how much of the footage one viewing sees. For the Napoleon film: 11 routes reach all 8 endings, and one viewing sees between 11% and 55% of the 542 seconds.
+
+## Twine stories
+
+```bash
+node cli.ts from-twee examples/twee/water.twee     # a Twee 3 file becomes story.ncp.json
+node cli.ts to-twee examples/napoleon/story.ncp.json --out napoleon.twee
+```
+
+Each passage is a scene and each link a choice; a passage tagged `cut` with one link goes straight on. Twee holds the graph and one text per scene, so going out to Twee leaves titles, videos, scripts and reviews behind. Variables, conditions and links with setters are not read: this format has no state.
+
+## Measured
+
+`npm run eval` writes [eval/results.md](eval/results.md): the four example stories and their routes, which of the four checks catches each of 28 kinds of damage (`tools/faults.ts`), whether a second reader written in Python (`tools/reader.py`) counts the same routes, what a trip through Twee keeps and loses, whether another namespace's data is left alone, and how long joining a path takes. With `--ncp` and `--extwee` it also gives the documents to NCP's own validator and to the Extwee Twine compiler. `node cli.ts check <doc> --files` checks in addition that each file kept beside a document is there and has the size and SHA-256 that `pack --hash` recorded. The mixed-media clips are built by `sh examples/mixed/make-clips.sh` and are not in the repository.
+
 ## What a document looks like
 
 ```json

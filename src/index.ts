@@ -215,6 +215,26 @@ export function read(doc: { payloads?: Record<string, unknown>; extensions?: { n
   return declared && payload ? payload : null;
 }
 
+/**
+ * What is wrong with how the payload sits in its Core document; empty when
+ * nothing is. Neither schema can see this, and `check` looks only inside the
+ * payload: that the payload is declared and the declaration has a payload,
+ * and that the Storytelling Moment each scene names is one the document holds.
+ */
+export function linkProblems(doc: { payloads?: Record<string, unknown>; extensions?: { namespace: string }[]; storytelling_moments?: { id: string }[] }): string[] {
+  const declared = (doc.extensions ?? []).some((e) => e.namespace === NAMESPACE);
+  const payload = doc.payloads?.[NAMESPACE] as VideoStory | undefined;
+  if (!declared && !payload) return [`the document declares no ${NAMESPACE} extension, or has no payload under it`];
+  if (!declared) return [`the document has a ${NAMESPACE} payload but does not declare the extension`];
+  if (!payload) return [`the document declares the ${NAMESPACE} extension but has no payload under it`];
+  const moments = new Set((doc.storytelling_moments ?? []).map((m) => m.id));
+  const bad: string[] = [];
+  for (const n of Array.isArray(payload.nodes) ? payload.nodes : []) {
+    if (n?.moment && !moments.has(n.moment)) bad.push(`node "${n.id}": moment "${n.moment}" is not a Storytelling Moment of this document`);
+  }
+  return bad;
+}
+
 // ---------------------------------------------------------------- from a plain outline
 
 /**
@@ -387,6 +407,121 @@ export function check(video: VideoStory): string[] {
   return bad;
 }
 
+// ---------------------------------------------------------------- every route
+
+/** One way through the story from its entry to an ending, passing no scene twice. */
+export interface Route {
+  nodes: string[];
+  /** For each step after the first, the label chosen to get there ("" for a cut). */
+  chose: string[];
+}
+
+/**
+ * Every route from the entry to an ending that passes no scene twice, in the
+ * order the choices are offered. A story with loops has endlessly many
+ * viewings; these are the ones that never go round. Stops at `limit` routes
+ * and says so in `capped`.
+ */
+export function routes(video: VideoStory, limit = 100_000): { routes: Route[]; capped: boolean } {
+  const out = new Map<string, Edge[]>();
+  for (const n of video.nodes) out.set(n.id, ways(video, n.id));
+  const ending = new Set(video.nodes.filter((n) => n.ending).map((n) => n.id));
+  const found: Route[] = [];
+  let capped = false;
+  const nodes: string[] = [];
+  const chose: string[] = [];
+  const on = new Set<string>();
+  const walk = (id: string) => {
+    if (capped || on.has(id) || !out.has(id)) return;
+    nodes.push(id);
+    on.add(id);
+    if (ending.has(id)) {
+      if (found.length >= limit) capped = true;
+      else found.push({ nodes: [...nodes], chose: [...chose] });
+    } else {
+      for (const e of out.get(id)!) {
+        chose.push(e.kind === "choice" ? e.label ?? "" : "");
+        walk(e.to);
+        chose.pop();
+      }
+    }
+    on.delete(id);
+    nodes.pop();
+  };
+  walk(video.entry);
+  return { routes: found, capped };
+}
+
+export interface Spread {
+  least: number;
+  median: number;
+  most: number;
+}
+
+export interface Stats {
+  scenes: number;
+  /** Scenes that offer more than one way on. */
+  decisions: number;
+  endings: number;
+  /** Seconds of video over all scenes; 0 when no asset says how long it is. */
+  seconds: number;
+  /** Scenes whose video has no length on record, so the seconds below leave them out. */
+  untimed: number;
+  routes: number;
+  /** True when counting stopped at the limit; the figures below then cover only the routes counted. */
+  capped: boolean;
+  endingsReached: number;
+  /** Scenes that lie on at least one route. */
+  scenesOnARoute: number;
+  perRoute: {
+    scenes: Spread;
+    /** How many times the viewer chooses. */
+    choices: Spread;
+    seconds: Spread;
+    /** The share of all the footage one viewing shows, 0 to 1; by scenes when nothing is timed. */
+    share: Spread;
+  };
+}
+
+function spread(values: number[]): Spread {
+  if (!values.length) return { least: 0, median: 0, most: 0 };
+  const v = [...values].sort((a, b) => a - b);
+  const mid = v.length >> 1;
+  return { least: v[0], median: v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2, most: v[v.length - 1] };
+}
+
+/** The size of a story in routes: how many there are, how long each runs, and how much of the footage one viewing sees. */
+export function stats(video: VideoStory, limit?: number): Stats {
+  const length = new Map<string, number>();
+  let untimed = 0;
+  for (const n of video.nodes) {
+    const a = videoOf(video, n.id);
+    if (a && !a.seconds) untimed++;
+    length.set(n.id, a?.seconds ?? 0);
+  }
+  const round = (x: number) => Math.round(x * 1000) / 1000;
+  const seconds = round([...length.values()].reduce((a, b) => a + b, 0));
+  const { routes: all, capped } = routes(video, limit);
+  const secondsOf = all.map((r) => round(r.nodes.reduce((sum, id) => sum + (length.get(id) ?? 0), 0)));
+  return {
+    scenes: video.nodes.length,
+    decisions: video.nodes.filter((n) => ways(video, n.id).length > 1).length,
+    endings: video.nodes.filter((n) => n.ending).length,
+    seconds,
+    untimed,
+    routes: all.length,
+    capped,
+    endingsReached: new Set(all.map((r) => r.nodes[r.nodes.length - 1])).size,
+    scenesOnARoute: new Set(all.flatMap((r) => r.nodes)).size,
+    perRoute: {
+      scenes: spread(all.map((r) => r.nodes.length)),
+      choices: spread(all.map((r) => r.chose.filter(Boolean).length)),
+      seconds: spread(secondsOf),
+      share: spread(seconds ? secondsOf.map((s) => s / seconds) : all.map((r) => r.nodes.length / video.nodes.length)),
+    },
+  };
+}
+
 // ---------------------------------------------------------------- one viewer's path
 
 /** Why a list of scene ids is not a path through the story; empty when it is one. */
@@ -458,6 +593,8 @@ export function pathDocument(doc: Document, nodes: string[], opts: { at?: string
       updated_at: at,
       provenance: [...doc.document.provenance, { at, action: "path-recorded", actor_id: doc.document.authorship[0]?.id ?? "story-video", source: { system: "ncp", value: doc.document.id } }],
     },
+    // Other namespaces describe the whole story and stay with it; a declaration without its payload would be a false one.
+    profiles: [],
     extensions: [DECLARATION],
     storytelling_moments: doc.storytelling_moments.filter((m) => moments.has(m.id)),
     payloads: { [NAMESPACE]: path },

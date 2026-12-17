@@ -5,6 +5,9 @@
  *   pack <folder>          a folder of videos becomes story.ncp.json
  *   check <doc>            is this a valid NCP document with a playable story-video payload?
  *   show <doc>             the scenes and what follows what, as text
+ *   stats <doc>            every route through the story, counted and measured
+ *   from-twee <file.twee>  a Twine story (Twee 3) becomes story.ncp.json
+ *   to-twee <doc>          the story's graph and text as Twee 3
  *   path <doc> <ids>       one viewing as its own document, and as one MP4 with --mp4
  *   play <folder>          serve a folder and its player on localhost
  *
@@ -17,9 +20,9 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import Ajv2020 from "ajv/dist/2020.js";
-import addFormats from "ajv-formats";
-import { NAMESPACE, assemble, check, mimeOf, pathDocument, read, reel, wrap, ways } from "./src/index.ts";
+import { NAMESPACE, assemble, mimeOf, pathDocument, read, reel, stats, wrap, ways } from "./src/index.ts";
+import { documentFromTwee, toTwee } from "./src/twee.ts";
+import { fileProblems, problems } from "./src/validate.ts";
 import type { Asset, Document, Outline, OutlineScene, VideoStory } from "./src/index.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -34,7 +37,7 @@ const flags: Record<string, string | true> = {};
 const args: string[] = [];
 for (let i = 0; i < rest.length; i++) {
   if (!rest[i].startsWith("--")) args.push(rest[i]);
-  else if (i + 1 < rest.length && !rest[i + 1].startsWith("--") && !["player", "probe", "hash"].includes(rest[i].slice(2))) flags[rest[i].slice(2)] = rest[++i];
+  else if (i + 1 < rest.length && !rest[i + 1].startsWith("--") && !["player", "probe", "hash", "json", "files"].includes(rest[i].slice(2))) flags[rest[i].slice(2)] = rest[++i];
   else flags[rest[i].slice(2)] = true;
 }
 const flag = (name: string) => (typeof flags[name] === "string" ? (flags[name] as string) : undefined);
@@ -56,24 +59,6 @@ function load(file: string): Document {
 const isUrl = (uri: string) => /^[a-z][a-z0-9+.-]*:\/\//i.test(uri);
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "scene";
 const natural = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true, sensitivity: "base" });
-
-// ---------------------------------------------------------------- check
-
-/** Shape against both schemas, then what a schema cannot see. */
-function problems(doc: Document): string[] {
-  const ajv = new Ajv2020({ allErrors: true, strict: false });
-  addFormats(ajv);
-  const schema = (name: string) => JSON.parse(fs.readFileSync(path.join(HERE, "schema", name), "utf8"));
-  const bad: string[] = [];
-  const core = ajv.compile(schema("ncp-core-3.0.0-rc.1.schema.json"));
-  if (!core(doc)) for (const e of core.errors ?? []) bad.push(`NCP Core: ${e.instancePath || "/"} ${e.message}`);
-  const video = read(doc);
-  if (!video) return [...bad, `the document declares no ${NAMESPACE} extension, or has no payload under it`];
-  const shape = ajv.compile(schema("story-video-1.0.0.schema.json"));
-  if (!shape(video)) for (const e of shape.errors ?? []) bad.push(`${NAMESPACE} ${e.instancePath || "/"} ${e.message}`);
-  else bad.push(...check(video));
-  return bad;
-}
 
 // ---------------------------------------------------------------- pack
 
@@ -187,6 +172,29 @@ function show(doc: Document) {
   }
 }
 
+// ---------------------------------------------------------------- stats
+
+function showStats(doc: Document) {
+  const video = read(doc) ?? fail(`No ${NAMESPACE} payload in this document.`);
+  const limit = flag("limit") ? Number(flag("limit")) : undefined;
+  const s = stats(video, limit);
+  if (flags.json) return void console.log(JSON.stringify(s, null, 1));
+  const range = (r: { least: number; median: number; most: number }, show: (n: number) => string) => (r.least === r.most ? show(r.least) : `${show(r.least)} to ${show(r.most)} (median ${show(r.median)})`);
+  const whole = (n: number) => `${Math.round(n * 10) / 10}`;
+  const percent = (n: number) => `${Math.round(n * 100)}%`;
+  console.log(`${doc.story.title ?? doc.story.id}`);
+  console.log(`${s.scenes} scenes, ${s.decisions} decision${s.decisions === 1 ? "" : "s"}, ${s.endings} ending${s.endings === 1 ? "" : "s"}${s.seconds ? `, ${whole(s.seconds)} s of video` : ""}`);
+  console.log(`${s.routes}${s.capped ? " or more" : ""} route${s.routes === 1 ? "" : "s"} from the entry to an ending without passing a scene twice`);
+  console.log(`  endings reached     ${s.endingsReached} of ${s.endings}`);
+  console.log(`  scenes on a route   ${s.scenesOnARoute} of ${s.scenes}`);
+  console.log(`  scenes per route    ${range(s.perRoute.scenes, whole)}`);
+  console.log(`  choices per route   ${range(s.perRoute.choices, whole)}`);
+  if (s.seconds) console.log(`  seconds per route   ${range(s.perRoute.seconds, whole)}`);
+  console.log(`  one viewing sees    ${range(s.perRoute.share, percent)} of the ${s.seconds ? "footage" : "scenes"}`);
+  if (s.untimed) console.log(`  ${s.untimed} scene${s.untimed === 1 ? " has" : "s have"} a video with no length on record; the seconds leave ${s.untimed === 1 ? "it" : "them"} out (pack --probe reads lengths)`);
+  if (s.capped) console.log(`  counting stopped at ${s.routes} routes; --limit raises it`);
+}
+
 // ---------------------------------------------------------------- path
 
 interface Probe {
@@ -214,7 +222,7 @@ function probeForJoin(src: string): Probe {
 }
 
 /** The clips of a path as one MP4. Copies the streams when the clips all match; otherwise fits them to the first and encodes once. */
-function join(sources: string[], out: string) {
+function join(sources: string[], out: string): "copied" | "re-encoded" {
   const probes = sources.map(probeForJoin);
   let run;
   if (probes.every((p) => p.key === probes[0].key)) {
@@ -234,6 +242,7 @@ function join(sources: string[], out: string) {
     run = spawnSync("ffmpeg", ["-loglevel", "error", "-y", ...sources.flatMap((s) => ["-i", s]), "-filter_complex", filter, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out], { encoding: "utf8" });
   }
   if (run.status !== 0) fail(`ffmpeg could not join the clips: ${run.stderr.trim()}`);
+  return probes.every((p) => p.key === probes[0].key) ? "copied" : "re-encoded";
 }
 
 function takePath(file: string, list: string) {
@@ -253,11 +262,11 @@ function takePath(file: string, list: string) {
   if (mp4) {
     const clips = reel(video, nodes);
     if (!clips.length) fail("None of the scenes on this path has a video.");
-    join(clips.map((a) => (isUrl(a.uri) ? a.uri : path.join(path.dirname(file), a.uri))), mp4);
+    const how = join(clips.map((a) => (isUrl(a.uri) ? a.uri : path.join(path.dirname(file), a.uri))), mp4);
     const made = probeForJoin(mp4);
     render = { uri: path.relative(path.dirname(out), mp4).split(path.sep).join("/"), mime: mimeOf(mp4) ?? "video/mp4", bytes: fs.statSync(mp4).size, seconds: Math.round(made.seconds * 1000) / 1000, width: made.width, height: made.height };
     path_ = pathDocument(doc, nodes, { render });
-    console.log(`${mp4}: ${clips.length} clips, ${Math.round(made.seconds)} s`);
+    console.log(`${mp4}: ${clips.length} clips, ${Math.round(made.seconds)} s, ${how}`);
   }
   fs.writeFileSync(out, JSON.stringify(path_, null, 1));
   const taken = read(path_)!.paths![0];
@@ -299,12 +308,36 @@ function play(folder: string) {
 
 if (command === "pack") pack(args[0]);
 else if (command === "check") {
-  const bad = problems(load(args[0]));
+  const bad = [...problems(load(args[0])), ...(flags.files ? fileProblems(load(args[0]), path.dirname(args[0])) : [])];
   if (bad.length) fail(`${args[0]} has ${bad.length} problem${bad.length > 1 ? "s" : ""}:\n  ${bad.join("\n  ")}`);
   const video = read(load(args[0]))!;
-  console.log(`${args[0]}: valid NCP Core 3.0.0-rc.1 with a playable ${NAMESPACE} payload (${video.nodes.length} scenes, ${video.nodes.filter((n) => n.ending).length} endings)`);
+  console.log(`${args[0]}: valid NCP Core 3.0.0-rc.1 with a playable ${NAMESPACE} payload (${video.nodes.length} scenes, ${video.nodes.filter((n) => n.ending).length} endings)${flags.files ? "; every file kept beside it is there and as recorded" : ""}`);
 } else if (command === "show") show(load(args[0]));
-else if (command === "path") takePath(args[0], args[1]);
+else if (command === "stats") showStats(load(args[0]));
+else if (command === "to-twee") {
+  let twee: string;
+  try {
+    twee = toTwee(load(args[0]));
+  } catch (e) {
+    fail((e as Error).message);
+  }
+  if (flag("out")) fs.writeFileSync(flag("out")!, twee);
+  else process.stdout.write(twee);
+} else if (command === "from-twee") {
+  if (!args[0] || !fs.existsSync(args[0])) fail("Give the path of a Twee file.");
+  let doc: Document;
+  try {
+    doc = documentFromTwee(fs.readFileSync(args[0], "utf8"));
+  } catch (e) {
+    fail(`Could not read ${args[0]}: ${(e as Error).message}`);
+  }
+  const bad = problems(doc);
+  if (bad.length) fail(`The story does not hold together:\n  ${bad.join("\n  ")}`);
+  const out = flag("out") ?? path.join(path.dirname(args[0]), "story.ncp.json");
+  fs.writeFileSync(out, JSON.stringify(doc, null, 1));
+  const video = read(doc)!;
+  console.log(`${out}: ${video.nodes.length} scenes, ${video.edges.filter((e) => e.kind === "choice").length} choices, ${video.nodes.filter((n) => n.ending).length} endings`);
+} else if (command === "path") takePath(args[0], args[1]);
 else if (command === "play") play(args[0]);
 else {
   console.log(`ncp-video <command>
@@ -313,11 +346,22 @@ else {
       Make story.ncp.json from a folder of videos. With an outline.json the
       scenes join as it says; without one they play in the order of their names.
       --player also writes index.html, --probe reads lengths and sizes with ffprobe.
-  check <doc>
+  check <doc> [--files]
       Validate against NCP Core and the story-video schema, then check that
       every id resolves and the story can be played from its entry to an ending.
+      --files also checks that each file kept beside the document is there,
+      and has the size and SHA-256 the document records (pack --hash records them).
   show <doc>
       Print the scenes and what follows what.
+  stats <doc> [--json] [--limit N]
+      Count every route from the entry to an ending, and say how long each
+      runs and how much of the footage one viewing sees.
+  from-twee <file.twee> [--out file]
+      Make story.ncp.json from a Twine story saved as Twee 3. Each passage is a
+      scene and each link a choice; a passage tagged "cut" with one link goes straight on.
+  to-twee <doc> [--out file]
+      Write the story as Twee 3. Twee holds the graph and one text per scene;
+      titles, videos, scripts and reviews stay behind.
   path <doc> <id,id,...> [--out file] [--mp4 file]
       Write one viewing as its own NCP document; --mp4 also joins its clips.
   play <folder> [--port 4400]
